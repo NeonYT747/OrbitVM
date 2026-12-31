@@ -55,10 +55,9 @@ jobs:
       - name: Install build requirements
         if: steps.cache-sysroot.outputs.cache-matched-key == ''
         run: |
-          echo "/usr/local/opt/bison/bin:/opt/homebrew/opt/bison/bin" >> "$GITHUB_PATH"
-          # Do not upgrade packages already present on the runner. On Intel,
-          # Homebrew has no bottles for many formulae, so an unnecessary upgrade
-          # can trigger a full source rebuild.
+          echo "$(brew --prefix)/opt/bison/bin" >> "$GITHUB_PATH"
+          # Use the Apple Silicon runner so Homebrew can install supported prebuilt bottles.
+          # Avoid upgrading packages already present on the runner.
           required=(bison pkg-config gettext glib-utils libgpg-error nasm make meson cmake llvm spirv-llvm-translator libxcb libxrandr)
           missing=()
           for formula in "${required[@]}"; do
@@ -73,14 +72,14 @@ jobs:
             echo "All required Homebrew formulae are already installed; skipping Homebrew."
           fi
           python -m pip install --user --disable-pip-version-check six pyparsing pyyaml setuptools distlib mako
-          rm -f /usr/local/lib/pkgconfig/*.pc
+          rm -f "$(brew --prefix)/lib/pkgconfig/"*.pc
 
       - name: Save Homebrew download cache
         if: steps.cache-homebrew.outputs.cache-hit != 'true'
         uses: actions/cache/save@v4
         with:
           path: ~/Library/Caches/Homebrew
-          key: orbitvm-homebrew-macos15-intel-v1
+          key: orbitvm-homebrew-macos26-arm64-v1
 
       - name: Build dependencies
         if: steps.cache-sysroot.outputs.cache-matched-key == ''
