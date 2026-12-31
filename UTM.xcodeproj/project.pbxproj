@@ -6431,7 +6431,7 @@
 					"$(inherited)",
 				);
 				INFOPLIST_FILE = "$(DERIVED_FILE_DIR)/Info.plist";
-				INFOPLIST_KEY_CFBundleDisplayName = "OrbitVM TCI";
+				INFOPLIST_KEY_CFBundleDisplayName = "OrbitVM TCTI";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
@@ -6472,7 +6472,7 @@
 					"$(inherited)",
 				);
 				INFOPLIST_FILE = "$(DERIVED_FILE_DIR)/Info.plist";
-				INFOPLIST_KEY_CFBundleDisplayName = "OrbitVM TCI";
+				INFOPLIST_KEY_CFBundleDisplayName = "OrbitVM TCTI";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
