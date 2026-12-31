@@ -56,7 +56,22 @@ jobs:
         if: steps.cache-sysroot.outputs.cache-matched-key == ''
         run: |
           echo "/usr/local/opt/bison/bin:/opt/homebrew/opt/bison/bin" >> "$GITHUB_PATH"
-          HOMEBREW_NO_AUTO_UPDATE=1 HOMEBREW_NO_INSTALL_CLEANUP=1 brew install --formula bison pkg-config gettext glib-utils libgpg-error nasm make meson cmake llvm spirv-llvm-translator libxcb libxrandr
+          # Do not upgrade packages already present on the runner. On Intel,
+          # Homebrew has no bottles for many formulae, so an unnecessary upgrade
+          # can trigger a full source rebuild.
+          required=(bison pkg-config gettext glib-utils libgpg-error nasm make meson cmake llvm spirv-llvm-translator libxcb libxrandr)
+          missing=()
+          for formula in "${required[@]}"; do
+            if ! brew list --versions "$formula" >/dev/null 2>&1; then
+              missing+=("$formula")
+            fi
+          done
+          if (( ${#missing[@]} )); then
+            echo "Installing missing Homebrew formulae: ${missing[*]}"
+            HOMEBREW_NO_AUTO_UPDATE=1 HOMEBREW_NO_INSTALL_CLEANUP=1 brew install --formula "${missing[@]}"
+          else
+            echo "All required Homebrew formulae are already installed; skipping Homebrew."
+          fi
           python -m pip install --user --disable-pip-version-check six pyparsing pyyaml setuptools distlib mako
           rm -f /usr/local/lib/pkgconfig/*.pc
 
@@ -111,7 +126,12 @@ jobs:
           PRODUCT_BUNDLE_PREFIX: com.neonyt747.orbitvm
 
       - name: Install IPA packaging tool
-        run: HOMEBREW_NO_AUTO_UPDATE=1 HOMEBREW_NO_INSTALL_CLEANUP=1 brew install --formula ldid
+        run: |
+          if ! command -v ldid >/dev/null 2>&1; then
+            HOMEBREW_NO_AUTO_UPDATE=1 HOMEBREW_NO_INSTALL_CLEANUP=1 brew install --formula ldid
+          else
+            echo "ldid is already available; skipping installation."
+          fi
 
       - name: Package unsigned IPA
         run: |
