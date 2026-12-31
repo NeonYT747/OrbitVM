@@ -18,7 +18,7 @@ usage () {
     exit 1
 }
 
-PRODUCT_BUNDLE_PREFIX="com.utmapp"
+PRODUCT_BUNDLE_PREFIX="${PRODUCT_BUNDLE_PREFIX:-com.utmapp}"
 TEAM_IDENTIFIER=
 ARCH=arm64
 OUTPUT=$PWD
@@ -91,7 +91,7 @@ if [ ! -z "$TEAM_IDENTIFIER" ]; then
     TEAM_IDENTIFIER_PREFIX="TeamIdentifierPrefix=${TEAM_IDENTIFIER}."
 fi
 
-xcodebuild archive -archivePath "$OUTPUT" -scheme "$SCHEME" -destination "generic/platform=$PLATFORM" ARCHS="$ARCH" -configuration Release -skipPackagePluginValidation CODE_SIGNING_ALLOWED=NO $TEAM_IDENTIFIER_PREFIX
+xcodebuild archive -archivePath "$OUTPUT" -scheme "$SCHEME" -destination "generic/platform=$PLATFORM" ARCHS="$ARCH" PRODUCT_BUNDLE_PREFIX="$PRODUCT_BUNDLE_PREFIX" -configuration Release -skipPackagePluginValidation CODE_SIGNING_ALLOWED=NO $TEAM_IDENTIFIER_PREFIX
 BUILT_PATH=$(find $OUTPUT.xcarchive -name '*.app' -type d | head -1)
 # Only retain the target architecture to address < iOS 15 crash & save disk space
 if [ "$SDK" == "iphoneos" ]; then
