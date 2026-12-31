@@ -83,7 +83,7 @@ UTM is also available for macOS: https://docs.getutm.app/installation/macos/
 
 ## OrbitVM iOS builds
 
-The GitHub Actions **OrbitVM iOS IPAs** workflow produces separate unsigned `OrbitVM-JIT.ipa` and `OrbitVM-TCI.ipa` artifacts on pushes to `main` and manual runs. Download them from the completed workflow run's Artifacts section, then sign with your Apple ID or certificate before installing on a stock device. TCI does not need JIT; the JIT build needs a supported JIT launch method.
+The GitHub Actions **OrbitVM iOS IPAs** workflow produces separate unsigned `OrbitVM-JIT.ipa` and `OrbitVM-TCTI.ipa` artifacts on pushes to `main` and manual runs. Download them from the completed workflow run's Artifacts section, then sign with your Apple ID or certificate before installing on a stock device. TCI does not need JIT; the JIT build needs a supported JIT launch method.
 
 ## Development
 
