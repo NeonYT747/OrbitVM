@@ -23,7 +23,7 @@ import TipKit
 
 // on visionOS, there is no text to show more than OrbitVM
 #if WITH_QEMU_TCI && !os(visionOS)
-let productName = "OrbitVM TCI"
+let productName = "OrbitVM TCTI"
 #elseif WITH_REMOTE && !os(visionOS)
 let productName = "OrbitVM Remote"
 #else
