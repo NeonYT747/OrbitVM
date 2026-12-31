@@ -56,9 +56,9 @@ jobs:
         if: steps.cache-sysroot.outputs.cache-matched-key == ''
         run: |
           echo "$(brew --prefix)/opt/bison/bin" >> "$GITHUB_PATH"
-          # Use the Intel runner; keep package installation limited to missing formulae.
-          # Avoid upgrading packages already present on the runner.
-          required=(bison pkg-config gettext glib-utils libgpg-error nasm make meson cmake llvm spirv-llvm-translator libxcb libxrandr)
+          # Use the Intel runner; install only missing formulae and avoid upgrades.
+          # ldid is included here so packaging does not need a second Homebrew call.
+          required=(bison pkg-config gettext glib-utils libgpg-error nasm make meson cmake llvm spirv-llvm-translator libxcb libxrandr ldid)
           missing=()
           for formula in "${required[@]}"; do
             if ! brew list --versions "$formula" >/dev/null 2>&1; then
@@ -125,6 +125,7 @@ jobs:
           PRODUCT_BUNDLE_PREFIX: com.neonyt747.orbitvm
 
       - name: Install IPA packaging tool
+        if: steps.cache-sysroot.outputs.cache-matched-key != ''
         run: |
           if ! command -v ldid >/dev/null 2>&1; then
             HOMEBREW_NO_AUTO_UPDATE=1 HOMEBREW_NO_INSTALL_CLEANUP=1 brew install --formula ldid
@@ -144,3 +145,5 @@ jobs:
           name: OrbitVM-JIT.ipa
           path: OrbitVM-JIT.ipa
           if-no-files-found: error
+          # The IPA is already ZIP-compressed; avoid spending CPU recompressing it.
+          compression-level: 0
