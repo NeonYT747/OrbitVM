@@ -16,16 +16,8 @@ concurrency:
 
 jobs:
   build-ipa:
-    name: Build OrbitVM ${{ matrix.configuration.edition }} IPA
+    name: Build OrbitVM JIT IPA
     runs-on: macos-15-intel
-    strategy:
-      fail-fast: false
-      max-parallel: 2
-      matrix:
-        configuration: [
-          {platform: "ios", scheme: "iOS", mode: "ipa", edition: "JIT", archive: "UTM.ipa", output: "OrbitVM-JIT.ipa"},
-          {platform: "ios-tci", scheme: "iOS-SE", mode: "ipa-se", edition: "TCTI", archive: "UTM SE.ipa", output: "OrbitVM-TCTI.ipa"},
-        ]
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -56,9 +48,9 @@ jobs:
         id: cache-sysroot
         uses: actions/cache/restore@v4
         with:
-          path: ./sysroot-${{ matrix.configuration.platform }}-arm64
-          key: orbitvm-${{ matrix.configuration.platform }}-${{ hashFiles('scripts/build_dependencies.sh', 'scripts/fixup.sh') }}-${{ hashFiles('patches/**') }}
-          restore-keys: orbitvm-${{ matrix.configuration.platform }}-${{ hashFiles('scripts/build_dependencies.sh', 'scripts/fixup.sh') }}-
+          path: ./sysroot-ios-arm64
+          key: orbitvm-ios-${{ hashFiles('scripts/build_dependencies.sh', 'scripts/fixup.sh') }}-${{ hashFiles('patches/**') }}
+          restore-keys: orbitvm-ios-${{ hashFiles('scripts/build_dependencies.sh', 'scripts/fixup.sh') }}-
 
       - name: Install build requirements
         if: steps.cache-sysroot.outputs.cache-matched-key == ''
@@ -77,18 +69,17 @@ jobs:
 
       - name: Build dependencies
         if: steps.cache-sysroot.outputs.cache-matched-key == ''
-        run: ./scripts/build_dependencies.sh -p ${{ matrix.configuration.platform }} -a arm64
+        run: ./scripts/build_dependencies.sh -p ios -a arm64
         env:
-          # Both independent jobs have their own runner. Use every available core
-          # for TCTI as well; the previous one-core limit made this job unnecessarily slow.
+          # Use every available core for the JIT dependency build.
           NCPU: "0"
 
       - name: Save sysroot cache
         if: steps.cache-sysroot.outputs.cache-matched-key == ''
         uses: actions/cache/save@v4
         with:
-          path: ./sysroot-${{ matrix.configuration.platform }}-arm64
-          key: orbitvm-${{ matrix.configuration.platform }}-${{ hashFiles('scripts/build_dependencies.sh', 'scripts/fixup.sh') }}-${{ hashFiles('patches/**') }}-${{ github.sha }}
+          path: ./sysroot-ios-arm64
+          key: orbitvm-ios-${{ hashFiles('scripts/build_dependencies.sh', 'scripts/fixup.sh') }}-${{ hashFiles('patches/**') }}-${{ github.sha }}
 
       # Reuse Xcode's compiled modules and SwiftPM checkouts across commits.
       # The commit-specific key lets each successful build publish a fresh snapshot;
@@ -115,7 +106,7 @@ jobs:
         run: swift scripts/generate_orbitvm_icons.swift "$GITHUB_WORKSPACE"
 
       - name: Build app archive
-        run: ./scripts/build_utm.sh -k iphoneos -s ${{ matrix.configuration.scheme }} -a arm64 -o UTM
+        run: ./scripts/build_utm.sh -k iphoneos -s iOS -a arm64 -o UTM
         env:
           PRODUCT_BUNDLE_PREFIX: com.neonyt747.orbitvm
 
@@ -125,12 +116,12 @@ jobs:
       - name: Package unsigned IPA
         run: |
           mkdir packaged
-          ./scripts/package.sh ${{ matrix.configuration.mode }} UTM.xcarchive packaged
-          mv "packaged/${{ matrix.configuration.archive }}" "${{ matrix.configuration.output }}"
+          ./scripts/package.sh ipa UTM.xcarchive packaged
+          mv "packaged/UTM.ipa" "OrbitVM-JIT.ipa"
 
       - name: Upload IPA artifact
         uses: actions/upload-artifact@v4
         with:
-          name: ${{ matrix.configuration.output }}
-          path: ${{ matrix.configuration.output }}
+          name: OrbitVM-JIT.ipa
+          path: OrbitVM-JIT.ipa
           if-no-files-found: error
