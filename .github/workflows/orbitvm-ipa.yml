@@ -16,7 +16,7 @@ concurrency:
 jobs:
   build-ipa:
     name: Build OrbitVM ${{ matrix.configuration.edition }} IPA
-    runs-on: macos-15
+    runs-on: macos-15-intel
     strategy:
       fail-fast: false
       matrix:
