@@ -17,7 +17,7 @@ concurrency:
 jobs:
   build-ipa:
     name: Build OrbitVM JIT IPA
-    runs-on: macos-15-intel
+    runs-on: macos-26
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -42,15 +42,15 @@ jobs:
         id: cache-homebrew
         with:
           path: ~/Library/Caches/Homebrew
-          key: orbitvm-homebrew-macos15-intel-v1
+          key: orbitvm-homebrew-macos26-arm64-v1
 
       - name: Restore sysroot cache
         id: cache-sysroot
         uses: actions/cache/restore@v4
         with:
           path: ./sysroot-ios-arm64
-          key: orbitvm-ios-${{ hashFiles('scripts/build_dependencies.sh', 'scripts/fixup.sh') }}-${{ hashFiles('patches/**') }}
-          restore-keys: orbitvm-ios-${{ hashFiles('scripts/build_dependencies.sh', 'scripts/fixup.sh') }}-
+          key: orbitvm-ios-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('scripts/build_dependencies.sh', 'scripts/fixup.sh') }}-${{ hashFiles('patches/**') }}
+          restore-keys: orbitvm-ios-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('scripts/build_dependencies.sh', 'scripts/fixup.sh') }}-
 
       - name: Install build requirements
         if: steps.cache-sysroot.outputs.cache-matched-key == ''
@@ -94,7 +94,7 @@ jobs:
         uses: actions/cache/save@v4
         with:
           path: ./sysroot-ios-arm64
-          key: orbitvm-ios-${{ hashFiles('scripts/build_dependencies.sh', 'scripts/fixup.sh') }}-${{ hashFiles('patches/**') }}-${{ github.sha }}
+          key: orbitvm-ios-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('scripts/build_dependencies.sh', 'scripts/fixup.sh') }}-${{ hashFiles('patches/**') }}-${{ github.sha }}
 
       # Reuse Xcode's compiled modules and SwiftPM checkouts across commits.
       # The commit-specific key lets each successful build publish a fresh snapshot;
@@ -112,10 +112,10 @@ jobs:
           path: |
             ~/Library/Developer/Xcode/DerivedData
             ~/Library/Caches/org.swift.swiftpm
-          key: orbitvm-xcode-${{ runner.os }}-${{ steps.xcode-version.outputs.version }}-${{ hashFiles('UTM.xcodeproj/project.pbxproj', '**/Package.resolved') }}-${{ github.sha }}
+          key: orbitvm-xcode-${{ runner.os }}-${{ runner.arch }}-${{ steps.xcode-version.outputs.version }}-${{ hashFiles('UTM.xcodeproj/project.pbxproj', '**/Package.resolved') }}-${{ github.sha }}
           restore-keys: |
-            orbitvm-xcode-${{ runner.os }}-${{ steps.xcode-version.outputs.version }}-${{ hashFiles('UTM.xcodeproj/project.pbxproj', '**/Package.resolved') }}-
-            orbitvm-xcode-${{ runner.os }}-${{ steps.xcode-version.outputs.version }}-
+            orbitvm-xcode-${{ runner.os }}-${{ runner.arch }}-${{ steps.xcode-version.outputs.version }}-${{ hashFiles('UTM.xcodeproj/project.pbxproj', '**/Package.resolved') }}-
+            orbitvm-xcode-${{ runner.os }}-${{ runner.arch }}-${{ steps.xcode-version.outputs.version }}-
 
       - name: Generate OrbitVM app icons
         run: swift scripts/generate_orbitvm_icons.swift "$GITHUB_WORKSPACE"
