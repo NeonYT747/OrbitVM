@@ -17,7 +17,7 @@ concurrency:
 jobs:
   build-ipa:
     name: Build OrbitVM ${{ matrix.configuration.edition }} IPA
-    runs-on: macos-15-intel
+    runs-on: macos-15
     strategy:
       fail-fast: false
       max-parallel: 2
@@ -50,7 +50,7 @@ jobs:
         id: cache-homebrew
         with:
           path: ~/Library/Caches/Homebrew
-          key: orbitvm-homebrew-macos15-intel-v1
+          key: orbitvm-homebrew-macos15-arm64-v1
 
       - name: Restore sysroot cache
         id: cache-sysroot
@@ -66,14 +66,14 @@ jobs:
           echo "/usr/local/opt/bison/bin:/opt/homebrew/opt/bison/bin" >> "$GITHUB_PATH"
           HOMEBREW_NO_AUTO_UPDATE=1 HOMEBREW_NO_INSTALL_CLEANUP=1 brew install --overwrite bison pkg-config gettext glib-utils libgpg-error nasm make meson cmake llvm spirv-llvm-translator libxcb libxrandr
           python -m pip install --user --disable-pip-version-check six pyparsing pyyaml setuptools distlib mako
-          rm -f /usr/local/lib/pkgconfig/*.pc
+          rm -f "$(brew --prefix)/lib/pkgconfig/"*.pc
 
       - name: Save Homebrew download cache
         if: steps.cache-homebrew.outputs.cache-hit != 'true'
         uses: actions/cache/save@v4
         with:
           path: ~/Library/Caches/Homebrew
-          key: orbitvm-homebrew-macos15-intel-v1
+          key: orbitvm-homebrew-macos15-arm64-v1
 
       - name: Build dependencies
         if: steps.cache-sysroot.outputs.cache-matched-key == ''
