@@ -20,6 +20,7 @@ jobs:
     runs-on: macos-15-intel
     strategy:
       fail-fast: false
+      max-parallel: 2
       matrix:
         configuration: [
           {platform: "ios", scheme: "iOS", mode: "ipa", edition: "JIT", archive: "UTM.ipa", output: "OrbitVM-JIT.ipa"},
@@ -33,9 +34,23 @@ jobs:
 
       - name: Select Xcode
         run: |
-          if [[ "$(xcode-select -p)" != "/Applications/Xcode.app"* ]]; then
+          if [[ "$(xcode-select -p)" != "/Applications/Xcode.app" ]]; then
             sudo xcode-select -s /Applications/Xcode.app
           fi
+
+      # Use the runner's prebuilt Python distribution instead of compiling/installing
+      # another Python through Homebrew.
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Restore Homebrew download cache
+        uses: actions/cache/restore@v4
+        id: cache-homebrew
+        with:
+          path: ~/Library/Caches/Homebrew
+          key: orbitvm-homebrew-macos15-intel-v1
 
       - name: Restore sysroot cache
         id: cache-sysroot
@@ -43,22 +58,30 @@ jobs:
         with:
           path: ./sysroot-${{ matrix.configuration.platform }}-arm64
           key: orbitvm-${{ matrix.configuration.platform }}-${{ hashFiles('scripts/build_dependencies.sh', 'scripts/fixup.sh') }}-${{ hashFiles('patches/**') }}
-          restore-keys: orbitvm-${{ matrix.configuration.platform }}-${{ hashFiles('scripts/build_dependencies.sh', 'scripts/fixup.sh') }}-${{ hashFiles('patches/**') }}-
+          restore-keys: orbitvm-${{ matrix.configuration.platform }}-${{ hashFiles('scripts/build_dependencies.sh', 'scripts/fixup.sh') }}-
 
       - name: Install build requirements
         if: steps.cache-sysroot.outputs.cache-matched-key == ''
         run: |
           echo "/usr/local/opt/bison/bin:/opt/homebrew/opt/bison/bin" >> "$GITHUB_PATH"
-          brew install --overwrite python@3.15 bison pkg-config gettext glib-utils libgpg-error nasm make meson cmake llvm spirv-llvm-translator libxcb libxrandr
-          pip3 install --break-system-packages --user six pyparsing pyyaml setuptools distlib mako
-          gem install --user-install xcpretty
+          HOMEBREW_NO_AUTO_UPDATE=1 HOMEBREW_NO_INSTALL_CLEANUP=1 brew install --overwrite bison pkg-config gettext glib-utils libgpg-error nasm make meson cmake llvm spirv-llvm-translator libxcb libxrandr
+          python -m pip install --user --disable-pip-version-check six pyparsing pyyaml setuptools distlib mako
           rm -f /usr/local/lib/pkgconfig/*.pc
+
+      - name: Save Homebrew download cache
+        if: steps.cache-homebrew.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: ~/Library/Caches/Homebrew
+          key: orbitvm-homebrew-macos15-intel-v1
 
       - name: Build dependencies
         if: steps.cache-sysroot.outputs.cache-matched-key == ''
         run: ./scripts/build_dependencies.sh -p ${{ matrix.configuration.platform }} -a arm64
         env:
-          NCPU: ${{ matrix.configuration.platform == 'ios-tci' && '1' || '0' }}
+          # Both independent jobs have their own runner. Use every available core
+          # for TCTI as well; the previous one-core limit made this job unnecessarily slow.
+          NCPU: "0"
 
       - name: Save sysroot cache
         if: steps.cache-sysroot.outputs.cache-matched-key == ''
@@ -76,7 +99,7 @@ jobs:
           PRODUCT_BUNDLE_PREFIX: com.neonyt747.orbitvm
 
       - name: Install IPA packaging tool
-        run: brew install ldid
+        run: HOMEBREW_NO_AUTO_UPDATE=1 HOMEBREW_NO_INSTALL_CLEANUP=1 brew install ldid
 
       - name: Package unsigned IPA
         run: |
