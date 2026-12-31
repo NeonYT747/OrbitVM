@@ -22,7 +22,7 @@ jobs:
       matrix:
         configuration: [
           {platform: "ios", scheme: "iOS", mode: "ipa", edition: "JIT", archive: "UTM.ipa", output: "OrbitVM-JIT.ipa"},
-          {platform: "ios-tci", scheme: "iOS-SE", mode: "ipa-se", edition: "TCI", archive: "UTM SE.ipa", output: "OrbitVM-TCI.ipa"},
+          {platform: "ios-tci", scheme: "iOS-SE", mode: "ipa-se", edition: "TCTI", archive: "UTM SE.ipa", output: "OrbitVM-TCTI.ipa"},
         ]
     steps:
       - name: Checkout
@@ -68,8 +68,13 @@ jobs:
           path: ./sysroot-${{ matrix.configuration.platform }}-arm64
           key: orbitvm-${{ matrix.configuration.platform }}-${{ hashFiles('scripts/build_dependencies.sh', 'scripts/fixup.sh') }}-${{ hashFiles('patches/**') }}-${{ github.sha }}
 
+      - name: Generate OrbitVM app icons
+        run: swift scripts/generate_orbitvm_icons.swift "$GITHUB_WORKSPACE"
+
       - name: Build app archive
         run: ./scripts/build_utm.sh -k iphoneos -s ${{ matrix.configuration.scheme }} -a arm64 -o UTM
+        env:
+          PRODUCT_BUNDLE_PREFIX: com.neonyt747.orbitvm
 
       - name: Install IPA packaging tool
         run: brew install ldid
