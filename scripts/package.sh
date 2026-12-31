@@ -65,6 +65,10 @@ if [ -z "$OUTPUT" ]; then
 	usage
 fi
 
+# Read the actual identifier from the archive so custom OrbitVM bundle prefixes
+# are preserved when the unsigned IPA is assembled.
+BUNDLE_ID=$(/usr/libexec/PlistBuddy -c "Print :CFBundleIdentifier" "$INPUT_APP/Info.plist")
+
 itunes_sign() {
 	local INPUT=$1
 	local OUTPUT=$2
