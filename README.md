@@ -1,3 +1,38 @@
+                                                                     OrbitVM
+OrbitVM is a fork of UTM focusing on changing the UI.
+It won't have a signed ipa and won't be available on the app store since I don't have a paid apple account so you need to sign it yourself with an apple ID signer or an enterprise certificate signer.
+There are 2 versions. TCTI and JIT
+TCTI (Threaded Tiny Code Interpreter) doesn't need a JIT enabler. TCTI executes pre-compiled instruction chains. Meaning, instead of translating it at full speed, it translates the code slower and safer by translating it in safe pre-made blocks of code for the iPhone to execute. However, it is way slower than JIT (5-10x slower). I don't recommend using this version with modern operating systems such as Windows 7-11, or other heavy Linux distros such as Ubuntu, Fedora, Red Hat, etc. Use this version only for retro operating systems such as retro windows and older Linux distros or more lightweight versions with lightweight desktop environments.
+
+JIT (Just in time) works by translating the code at full speed making the user experience more pleasant. Though it is still emulation so it will not be blazing fast. This version requires a JIT enabler such as StikDebug, SideJIT, AltJIT or StosDebug. 
+There is currently no HV version that allows users to translate it at near native speeds (for people on the iPhone 14 pro/pro max on iOS 16.0 - 16.3.1 or for people on M1/M2 iPad. For HV to work you need to be on iPadOS 14.0 - 16.3.1 jailbroken or with Trollstore installed).
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 #  UTM
 [![Build](https://github.com/utmapp/UTM/actions/workflows/build.yml/badge.svg?branch=main&event=push)][1]
 [![Mac App Store](https://img.shields.io/badge/Mac_App_Store-UTM-0D96F6?logo=appstore&logoColor=white)](https://apps.apple.com/us/app/utm-virtual-machines/id1538878817)
