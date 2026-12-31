@@ -59,6 +59,8 @@ The built artifact is an unsigned `.xcarchive` which you can use with the packag
 
 Artifacts built with `build_utm.sh` (includes GitHub Actions artifacts) must be re-signed before it can be used. For stock iOS devices, you can sign with either a free developer account or a paid developer account. Free accounts have a 7 day expire time and must be re-signed every 7 days. For jailbroken iOS devices, you can generate a DEB which is fake-signed.
 
+The **OrbitVM iOS IPAs** workflow builds only the iOS JIT and TCI variants and packages separate `OrbitVM-JIT.ipa` and `OrbitVM-TCI.ipa` artifacts on pushes to `main` and manual workflow runs. Download them from the completed workflow run's Artifacts section. They are unsigned and must be signed with your own Apple ID or certificate before installation on a stock device; the TCI build does not require JIT, while the JIT build needs a supported JIT launch method.
+
 #### Stock signed IPA
 
 For a user friendly option, you can use [iOS App Signer][3] to re-sign the `.xcarchive`. Advanced users can use the package.sh script:

@@ -1,0 +1,88 @@
+name: OrbitVM iOS IPAs
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: orbitvm-ipa-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-ipa:
+    name: Build OrbitVM ${{ matrix.configuration.edition }} IPA
+    runs-on: macos-26
+    strategy:
+      fail-fast: false
+      matrix:
+        configuration: [
+          {platform: "ios", scheme: "iOS", mode: "ipa", edition: "JIT", archive: "UTM.ipa", output: "OrbitVM-JIT.ipa"},
+          {platform: "ios-tci", scheme: "iOS-SE", mode: "ipa-se", edition: "TCI", archive: "UTM SE.ipa", output: "OrbitVM-TCI.ipa"},
+        ]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Select Xcode
+        run: |
+          if [[ "$(xcode-select -p)" != "/Applications/Xcode.app"* ]]; then
+            sudo xcode-select -s /Applications/Xcode.app
+          fi
+
+      - name: Restore sysroot cache
+        id: cache-sysroot
+        uses: actions/cache/restore@v4
+        with:
+          path: ./sysroot-${{ matrix.configuration.platform }}-arm64
+          key: orbitvm-${{ matrix.configuration.platform }}-${{ hashFiles('scripts/build_dependencies.sh', 'scripts/fixup.sh') }}-${{ hashFiles('patches/**') }}-${{ github.sha }}
+          restore-keys: orbitvm-${{ matrix.configuration.platform }}-${{ hashFiles('scripts/build_dependencies.sh', 'scripts/fixup.sh') }}-${{ hashFiles('patches/**') }}-
+
+      - name: Install build requirements
+        if: steps.cache-sysroot.outputs.cache-matched-key == ''
+        run: |
+          echo "/usr/local/opt/bison/bin:/opt/homebrew/opt/bison/bin" >> "$GITHUB_PATH"
+          brew uninstall cmake
+          brew install bison pkg-config gettext glib-utils libgpg-error nasm make meson cmake
+          brew install llvm spirv-llvm-translator libxcb libxrandr
+          pip3 install --break-system-packages --user six pyparsing pyyaml setuptools distlib mako
+          gem install --user-install xcpretty
+          rm -f /usr/local/lib/pkgconfig/*.pc
+
+      - name: Build dependencies
+        if: steps.cache-sysroot.outputs.cache-matched-key == ''
+        run: ./scripts/build_dependencies.sh -p ${{ matrix.configuration.platform }} -a arm64
+        env:
+          NCPU: ${{ matrix.configuration.platform == 'ios-tci' && '1' || '0' }}
+
+      - name: Save sysroot cache
+        if: steps.cache-sysroot.outputs.cache-matched-key == ''
+        uses: actions/cache/save@v4
+        with:
+          path: ./sysroot-${{ matrix.configuration.platform }}-arm64
+          key: orbitvm-${{ matrix.configuration.platform }}-${{ hashFiles('scripts/build_dependencies.sh', 'scripts/fixup.sh') }}-${{ hashFiles('patches/**') }}-${{ github.sha }}
+
+      - name: Build app archive
+        run: ./scripts/build_utm.sh -k iphoneos -s ${{ matrix.configuration.scheme }} -a arm64 -o UTM
+
+      - name: Install IPA packaging tool
+        run: brew install ldid
+
+      - name: Package unsigned IPA
+        run: |
+          mkdir packaged
+          ./scripts/package.sh ${{ matrix.configuration.mode }} UTM.xcarchive packaged
+          mv "packaged/${{ matrix.configuration.archive }}" "${{ matrix.configuration.output }}"
+
+      - name: Upload IPA artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.configuration.output }}
+          path: ${{ matrix.configuration.output }}
+          if-no-files-found: error

@@ -21,13 +21,13 @@ import IQKeyboardManagerSwift
 #endif
 import TipKit
 
-// on visionOS, there is no text to show more than UTM
+// on visionOS, there is no text to show more than OrbitVM
 #if WITH_QEMU_TCI && !os(visionOS)
-let productName = "UTM SE"
+let productName = "OrbitVM TCI"
 #elseif WITH_REMOTE && !os(visionOS)
-let productName = "UTM Remote"
+let productName = "OrbitVM Remote"
 #else
-let productName = "UTM"
+let productName = "OrbitVM"
 #endif
 
 struct ContentView: View {

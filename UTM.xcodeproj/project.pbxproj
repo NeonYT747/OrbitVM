@@ -6019,6 +6019,7 @@
 					"$(inherited)",
 				);
 				INFOPLIST_FILE = Platform/iOS/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = OrbitVM;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
@@ -6058,6 +6059,7 @@
 					"$(inherited)",
 				);
 				INFOPLIST_FILE = Platform/iOS/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = OrbitVM;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
@@ -6429,6 +6431,7 @@
 					"$(inherited)",
 				);
 				INFOPLIST_FILE = "$(DERIVED_FILE_DIR)/Info.plist";
+				INFOPLIST_KEY_CFBundleDisplayName = "OrbitVM TCI";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
@@ -6469,6 +6472,7 @@
 					"$(inherited)",
 				);
 				INFOPLIST_FILE = "$(DERIVED_FILE_DIR)/Info.plist";
+				INFOPLIST_KEY_CFBundleDisplayName = "OrbitVM TCI";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",

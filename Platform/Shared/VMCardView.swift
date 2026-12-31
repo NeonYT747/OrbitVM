@@ -59,7 +59,17 @@ struct VMCardView: View {
             } else if vm.isBusy {
                 Spinner(size: .large)
             }
-        }.padding([.top, .bottom], 10)
+        }
+        #if os(iOS)
+        .padding(14)
+        .background(Color.accentColor.opacity(0.06), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .overlay {
+            RoundedRectangle(cornerRadius: 16, style: .continuous)
+                .stroke(Color.accentColor.opacity(0.12), lineWidth: 1)
+        }
+        #else
+        .padding([.top, .bottom], 10)
+        #endif
         .buttonStyle(.plain)
         #if os(macOS)
         .onDoubleClick {

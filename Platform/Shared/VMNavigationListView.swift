@@ -50,6 +50,19 @@ struct VMNavigationListView: View {
     }
     
     @ViewBuilder private var listBody: some View {
+        #if os(iOS)
+        orbitHeader
+            .listRowInsets(EdgeInsets())
+            .listRowBackground(Color.clear)
+            .listRowSeparator(.hidden)
+        if data.virtualMachines.isEmpty && data.pendingVMs.isEmpty {
+            orbitEmptyState
+                .listRowInsets(EdgeInsets())
+                .listRowBackground(Color.clear)
+                .listRowSeparator(.hidden)
+        }
+        #endif
+
         ForEach(data.virtualMachines) { vm in
             if !vm.isLoaded {
                 UTMUnavailableVMView(vm: vm)
@@ -58,6 +71,11 @@ struct VMNavigationListView: View {
                     VMCardView(vm: vm)
                         .modifier(VMContextMenuModifier(vm: vm))
                         .tag(vm)
+                        #if os(iOS)
+                        .listRowInsets(EdgeInsets(top: 5, leading: 14, bottom: 5, trailing: 14))
+                        .listRowBackground(Color.clear)
+                        .listRowSeparator(.hidden)
+                        #endif
                         .swipeActions {
                             Button(role: .destructive) {
                                 confirmAction = .confirmDeleteVM(vm: vm)
@@ -85,7 +103,100 @@ struct VMNavigationListView: View {
             }.transition(.opacity)
         }
     }
-    
+
+    #if os(iOS)
+    private var orbitHeader: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            HStack(spacing: 12) {
+                Image(systemName: "circle.dotted.circle.fill")
+                    .font(.system(size: 30, weight: .medium))
+                    .foregroundColor(.accentColor)
+                VStack(alignment: .leading, spacing: 3) {
+                    Text("VM LIBRARY")
+                        .font(.caption.weight(.bold))
+                        .tracking(1.4)
+                    Text("Your machines, ready to launch.")
+                        .font(.subheadline)
+                        .foregroundColor(.secondary)
+                }
+                Spacer(minLength: 0)
+            }
+            HStack {
+                Label("\(data.virtualMachines.count) machines", systemImage: "square.stack.3d.up")
+                    .font(.caption.weight(.semibold))
+                    .foregroundColor(.secondary)
+                Spacer()
+                Text(editionLabel)
+                    .font(.caption2.weight(.bold))
+                    .tracking(0.5)
+                    .padding(.horizontal, 9)
+                    .padding(.vertical, 5)
+                    .background(Color.accentColor.opacity(0.14), in: Capsule())
+            }
+        }
+        .padding(16)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background {
+            RoundedRectangle(cornerRadius: 18, style: .continuous)
+                .fill(
+                    LinearGradient(
+                        colors: [Color.accentColor.opacity(0.16), Color.accentColor.opacity(0.04)],
+                        startPoint: .topLeading,
+                        endPoint: .bottomTrailing
+                    )
+                )
+        }
+        .overlay {
+            RoundedRectangle(cornerRadius: 18, style: .continuous)
+                .stroke(Color.accentColor.opacity(0.16), lineWidth: 1)
+        }
+        .padding(.horizontal, 14)
+        .padding(.top, 10)
+        .padding(.bottom, 6)
+    }
+
+    @ViewBuilder
+    private var orbitEmptyState: some View {
+        VStack(spacing: 12) {
+            Image(systemName: "circle.dotted.circle")
+                .font(.system(size: 34))
+                .foregroundColor(.accentColor)
+            Text("Start your first orbit")
+                .font(.headline)
+            Text("Create a virtual machine or import an existing one to get started.")
+                .font(.subheadline)
+                .multilineTextAlignment(.center)
+                .foregroundColor(.secondary)
+            Button(action: { data.newVM() }) {
+                Label("Create a virtual machine", systemImage: "plus")
+                    .font(.subheadline.weight(.semibold))
+                    .padding(.horizontal, 14)
+                    .padding(.vertical, 10)
+                    .background(Color.accentColor, in: Capsule())
+                    .foregroundColor(.white)
+            }
+            .buttonStyle(.plain)
+            .padding(.top, 3)
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.horizontal, 24)
+        .padding(.vertical, 28)
+        .background(Color.accentColor.opacity(0.05), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .padding(.horizontal, 14)
+        .padding(.top, 6)
+    }
+
+    private var editionLabel: String {
+        #if WITH_QEMU_TCI
+        return "TCI - NO JIT"
+        #elseif WITH_REMOTE
+        return "REMOTE"
+        #else
+        return "JIT BUILD"
+        #endif
+    }
+    #endif
+
     private func move(fromOffsets: IndexSet, toOffset: Int) {
         data.listMove(fromOffsets: fromOffsets, toOffset: toOffset)
     }
@@ -158,7 +269,11 @@ private struct VMListModifier: ViewModifier {
         #if os(macOS)
         .frame(minWidth: 250, idealWidth: 350)
         #endif
+        #if os(iOS)
+        .listStyle(.insetGrouped)
+        #else
         .listStyle(.sidebar)
+        #endif
         .navigationTitle(productName)
         #if os(macOS)
         .navigationSubtitle(data.selectedVM?.detailsTitleLabel ?? "")
