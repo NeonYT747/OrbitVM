@@ -1,7 +1,6 @@
 #!/bin/bash
-# Build pinned Crate and Henge iOS engine dependencies for OrbitVM.
-# This stages native libraries only. It does not by itself add launch/session
-# integration to OrbitVM or produce an IPA.
+# Fetch the checksum-verified Crate iOS engine/graphics release and build the
+# pinned Henge iOS VM + restore libraries for OrbitVM.
 set -Eeuo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -11,6 +10,7 @@ CRATE_IOS="$NATIVE/CrateIOSReference"
 HENGE="$NATIVE/Henge"
 HUSK="$NATIVE/Husk"
 OUT="$NATIVE/BuildArtifacts"
+PACKAGE="$NATIVE/OrbitVMNativeBackends"
 JOBS="${NCPU:-2}"
 
 require() {
@@ -20,7 +20,7 @@ require() {
     }
 }
 
-for tool in git xcodebuild xcrun make cmake meson ninja pkg-config zsh bash rustup cargo; do
+for tool in git xcodebuild xcrun make cmake meson ninja pkg-config python3 zsh bash perl ditto; do
     require "$tool"
 done
 
@@ -45,89 +45,87 @@ pin_check "$CRATE_IOS" "c20ac9f127190f7041c64cf2221d3a036520bec6"
 pin_check "$HENGE" "86c81d05745541f23ee6d1bc8c253d2c689aa5ba"
 pin_check "$HUSK" "c693e439ac36cae9ac2883e048a9d7446dd02094"
 
-mkdir -p "$OUT"
-export PATH="$HOME/.cargo/bin:$PATH"
-export CARGO_BUILD_JOBS="$JOBS"
+mkdir -p "$OUT" "$PACKAGE/Artifacts"
 
-echo "==> Installing Rust iOS targets needed by Crate"
-for target in aarch64-apple-ios aarch64-apple-ios-sim aarch64-apple-darwin; do
-    rustup target add "$target"
-done
-
-echo "==> Building CrateEngine.xcframework"
-"$CRATE/tools/xcframework.sh" "$OUT/Crate.xcframework"
-
-echo "==> Building Crate's iOS libslirp and GLib frameworks"
-# Uses the pinned upstream Crate iOS build recipe. Its current upstream recipe
-# targets iOS 18.0; OrbitVM's final deployment target must be checked before
-# these frameworks are linked into the app.
+echo "==> Fetching Crate's pinned, checksum-verified iOS engine"
 (
     cd "$CRATE_IOS"
-    bash Scripts/build-slirp.sh
+    bash Scripts/fetch-crate.sh
+    bash Scripts/fetch-frameworks.sh
 )
-ditto "$CRATE_IOS/Frameworks/Slirp.xcframework" "$OUT/Slirp.xcframework"
-ditto "$CRATE_IOS/Frameworks/GLib.xcframework" "$OUT/GLib.xcframework"
 
-echo "==> Fetching Husk sources required by Henge"
+echo "==> Staging Crate engine and required networking frameworks"
+for item in Crate Slirp GLib; do
+    source="$CRATE_IOS/Frameworks/$item.xcframework"
+    [[ -d "$source" ]] || { echo "Missing Crate framework: $source" >&2; exit 1; }
+    rm -rf "$PACKAGE/Artifacts/$item.xcframework"
+    ditto "$source" "$PACKAGE/Artifacts/$item.xcframework"
+done
+
+echo "==> Staging Crate's 3D GPU stack (virglrenderer -> ANGLE -> MoltenVK)"
+GPU_OUT="$OUT/CrateGPU"
+mkdir -p "$GPU_OUT"
+for framework in virglrenderer.1 epoxy EGL GLESv2 MoltenVK; do
+    source="$CRATE_IOS/Frameworks/GPU/$framework.framework"
+    [[ -d "$source" ]] || {
+        echo "Missing Crate GPU framework: $source" >&2
+        exit 1
+    }
+    rm -rf "$GPU_OUT/$framework.framework"
+    ditto "$source" "$GPU_OUT/$framework.framework"
+done
+
+echo "==> Fetching Husk source dependencies for Henge"
 (
     cd "$HUSK"
     bash scripts/fetch_sources.sh
 )
 
-echo "==> Building Henge's iOS libraries from Husk"
+# The upstream script defaults to every logical CPU. Respect OrbitVM's
+# low-memory build setting instead (the pinned submodule is modified only in
+# this disposable local checkout, never in the OrbitVM commit).
+perl -0pi -e 's/NCPU="\$\(sysctl -n hw\.ncpu\)"/NCPU="${NCPU:-2}"/' "$HUSK/scripts/build_ios.sh"
+export NCPU="$JOBS"
+export CARGO_BUILD_JOBS="$JOBS"
+
+echo "==> Building Henge's iOS networking dependencies with $JOBS jobs"
 (
     cd "$HUSK"
-    NCPU="$JOBS" bash scripts/build_ios.sh libffi glib libslirp
-    bash scripts/build_rppairing_ios.sh
+    bash scripts/build_ios.sh libffi glib libslirp
 )
 
-echo "==> Preparing Henge iOS dependencies"
-(
-    cd "$HENGE"
-    HUSK="$HUSK" zsh ios/scripts/fetch_deps.sh
-)
-
-echo "==> Building Henge restore/install stack"
+echo "==> Building Henge's iOS restore/install stack with $JOBS jobs"
+# The upstream helper hardcodes -j4 for libzip; lower it for an 8 GB Mac.
+perl -0pi -e 's/cmake --build "\$DEPS\/libzip" -j4/cmake --build "\$DEPS\/libzip" -j'"$JOBS"'/g' "$HENGE/tools/build_ios_restore.sh"
 (
     cd "$HENGE"
     zsh tools/build_ios_restore.sh
 )
 
-echo "==> Building Henge VM and Metal display libraries"
+echo "==> Building Henge's iOS VM engine and Metal renderer"
 (
     cd "$HENGE"
-    IOS_DEPS="$HUSK/build/ios-arm64/sysroot" \
-      make -j"$JOBS" ios-lib build/henge-agent.gz build/tl-samples.dmg
+    IOS_DEPS="$HUSK/build/ios-arm64/sysroot" make -j"$JOBS" build/ios/libhengevm.a
 )
 
-mkdir -p "$OUT/Henge/deps/lib"
-# Preserve Henge's JIT and networking dependencies beside its static libraries.
-ditto "$HENGE/ios/deps/StikJIT.xcframework" "$OUT/Henge/StikJIT.xcframework"
-for dependency in libhusk_rppairing.a libslirp.a libglib-2.0.a libintl.a libpcre2-8.a; do
-    [[ -s "$HENGE/ios/deps/lib/$dependency" ]] || {
-        echo "ERROR: Expected Henge dependency missing: $HENGE/ios/deps/lib/$dependency" >&2
-        exit 1
-    }
-    cp -f "$HENGE/ios/deps/lib/$dependency" "$OUT/Henge/deps/lib/"
+echo "==> Staging Henge libraries and their static dependencies"
+HENGE_OUT="$OUT/Henge"
+mkdir -p "$HENGE_OUT"
+for artifact in "$HENGE/build/ios/libhengevm.a" "$HENGE/build/ios/libhengerestore.a"; do
+    [[ -s "$artifact" ]] || { echo "Missing Henge output: $artifact" >&2; exit 1; }
+    cp -f "$artifact" "$HENGE_OUT/"
 done
 
-mkdir -p "$OUT/Henge"
-for artifact in \
-    "$HENGE/build/ios/libhengevm.a" \
-    "$HENGE/build/ios/libhengetl.a" \
-    "$HENGE/build/ios/libhengerestore.a" \
-    "$HENGE/build/henge-agent.gz" \
-    "$HENGE/build/tl-samples.dmg"; do
-    [[ -s "$artifact" ]] || {
-        echo "ERROR: Expected Henge build output missing: $artifact" >&2
-        exit 1
-    }
-    cp -f "$artifact" "$OUT/Henge/"
+SYSROOT="$HUSK/build/ios-arm64/sysroot"
+for library in libslirp.a libglib-2.0.a libintl.a libpcre2-8.a; do
+    [[ -s "$SYSROOT/lib/$library" ]] || { echo "Missing Henge dependency: $SYSROOT/lib/$library" >&2; exit 1; }
+    cp -f "$SYSROOT/lib/$library" "$HENGE_OUT/"
 done
 
+rm -rf "$PACKAGE/.build"
 echo
-echo "Native backend libraries were built and staged in:"
-echo "$OUT"
-echo
-echo "NOTE: These are engine artifacts only. OrbitVM still requires runtime"
-echo "adapters and Xcode target wiring before Crate/Henge can be launched."
+echo "Native backend artifacts staged in:"
+echo "  $PACKAGE/Artifacts"
+echo "  $HENGE_OUT"
+echo "  $GPU_OUT"
+echo "Next, Xcode builds the OrbitVM app against these pinned engines."
