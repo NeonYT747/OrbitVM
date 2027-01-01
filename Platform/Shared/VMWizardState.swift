@@ -135,7 +135,8 @@ struct AlertMessage: Identifiable {
                 isExpertMode = false
                 // Linux guests use the virtio-gpu GL device by default.
                 // This enables virglrenderer and, where available, Venus/Vulkan.
-                isGLEnabled = operatingSystem == .Linux
+                // Linux uses virgl/Venus; modern Windows can use UTM's Neptune/DXMT path.
+                isGLEnabled = operatingSystem == .Linux || (operatingSystem == .Windows && isWindows10OrHigher)
             }
         }
     }
@@ -469,7 +470,7 @@ struct AlertMessage: Identifiable {
             if allCards.contains(where: { $0 == newCard }) {
                 config.displays[0].hardware = AnyQEMUConstant(rawValue: newCard)!
             }
-        } else if isGLEnabled || operatingSystem == .Windows, let displayCard = config.displays.first?.hardware {
+        } else if isGLEnabled, let displayCard = config.displays.first?.hardware {
             let newCard = displayCard.rawValue + "-gl"
             let allCards = systemArchitecture.displayDeviceType.allRawValues
             if allCards.contains(where: { $0 == newCard }) {
@@ -887,6 +888,7 @@ extension VMWizardState {
         systemBootUefi = isWindows10OrHigher
         systemBootTpm = isWindows10OrHigher
         isGuestToolsInstallRequested = isWindows10OrHigher
+        isGLEnabled = isWindows10OrHigher
     }
     
     /// A TPM needs UEFI boot.
