@@ -73,3 +73,6 @@ sysroot*/
 CodeSigning.xcconfig
 __pycache__/
 scripts/SwiftScripting/
+
+# Generated native backend builds (do not commit static libraries/frameworks)
+NativeBackends/BuildArtifacts/
