@@ -9,6 +9,7 @@ let huskRoot = nativeRoot.appendingPathComponent("Husk")
 let artifactsRoot = nativeRoot.appendingPathComponent("BuildArtifacts")
 let crateHeaders = packageRoot.appendingPathComponent("Artifacts/Crate.xcframework/ios-arm64/CrateEngine.framework/Headers")
 let hengeLibs = artifactsRoot.appendingPathComponent("Henge")
+let crateGPU = artifactsRoot.appendingPathComponent("CrateGPU")
 let huskLibs = huskRoot.appendingPathComponent("build/ios-arm64/sysroot/lib")
 
 let package = Package(
@@ -51,7 +52,10 @@ let package = Package(
                     "-framework", "CoreText",
                     "-framework", "ImageIO",
                     "-framework", "CoreVideo",
-                    "-framework", "UniformTypeIdentifiers"
+                    "-framework", "UniformTypeIdentifiers",
+                    "-F\(crateGPU.path)",
+                    "-weak_framework", "slirp",
+                    "-weak_framework", "glib"
                 ])
             ]
         ),
