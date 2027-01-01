@@ -20,7 +20,7 @@ require() {
     }
 }
 
-for tool in git xcodebuild xcrun make cmake meson ninja pkg-config python3 zsh bash perl ditto; do
+for tool in git xcodebuild xcrun make cmake meson ninja pkg-config python3 zsh bash perl ditto install_name_tool otool; do
     require "$tool"
 done
 
@@ -55,16 +55,24 @@ echo "==> Fetching Crate's pinned, checksum-verified iOS engine"
 )
 
 echo "==> Staging Crate engine and required networking frameworks"
-for item in Crate Slirp GLib; do
-    source="$CRATE_IOS/Frameworks/$item.xcframework"
-    [[ -d "$source" ]] || { echo "Missing Crate framework: $source" >&2; exit 1; }
-    rm -rf "$PACKAGE/Artifacts/$item.xcframework"
-    ditto "$source" "$PACKAGE/Artifacts/$item.xcframework"
-done
+source="$CRATE_IOS/Frameworks/Crate.xcframework"
+[[ -d "$source" ]] || { echo "Missing Crate framework: $source" >&2; exit 1; }
+rm -rf "$PACKAGE/Artifacts/Crate.xcframework"
+ditto "$source" "$PACKAGE/Artifacts/Crate.xcframework"
 
 echo "==> Staging Crate's 3D GPU stack with unique framework IDs"
 GPU_OUT="$OUT/CrateGPU"
 mkdir -p "$GPU_OUT"
+
+# These are loaded by Crate at runtime, rather than linked into the OrbitVM
+# executable, so their iOS 18 deployment requirement does not prevent OrbitVM
+# itself from retaining its older iOS deployment target.
+for framework in Slirp GLib; do
+    source="$CRATE_IOS/Frameworks/$framework.xcframework/ios-arm64/$framework.framework"
+    [[ -d "$source" ]] || { echo "Missing Crate runtime framework: $source" >&2; exit 1; }
+    rm -rf "$GPU_OUT/$framework.framework"
+    ditto "$source" "$GPU_OUT/$framework.framework"
+done
 
 rename_crate_framework() {
     local source="$1" destination="$2" source_binary executable
@@ -114,7 +122,7 @@ echo "==> Fetching Husk source dependencies for Henge"
 # The upstream script defaults to every logical CPU. Respect OrbitVM's
 # low-memory build setting instead (the pinned submodule is modified only in
 # this disposable local checkout, never in the OrbitVM commit).
-perl -0pi -e 's/NCPU="\$\(sysctl -n hw\.ncpu\)"/NCPU="${NCPU:-2}"/' "$HUSK/scripts/build_ios.sh"
+perl -0pi -e 's/NCPU="\$\(sysctl -n hw\.ncpu\)"/NCPU="\${NCPU:-2}"/' "$HUSK/scripts/build_ios.sh"
 export NCPU="$JOBS"
 export CARGO_BUILD_JOBS="$JOBS"
 
