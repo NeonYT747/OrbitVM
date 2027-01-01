@@ -124,12 +124,12 @@ struct VMWizardHardwareView: View {
             
             
             if !wizardState.useAppleVirtualization && wizardState.operatingSystem == .Linux {
-                DetailedSection("Display Output", description: "There are known issues in some newer Linux drivers including black screen, broken compositing, and apps failing to render.") {
+                DetailedSection("Display & GPU", description: "Uses virtio-gpu with virglrenderer and ANGLE/Metal for hardware OpenGL. Vulkan through Venus is enabled when the host renderer and Linux guest drivers support it. The guest needs a working virtio-gpu driver and Mesa.") {
                     Toggle("Enable display output", isOn: $wizardState.isDisplayEnabled)
                         .onChange(of: wizardState.isDisplayEnabled) { newValue in
                             wizardState.setDisplayEnabled(newValue)
                         }
-                    Toggle("Enable hardware OpenGL acceleration", isOn: $wizardState.isGLEnabled)
+                    Toggle("Enable GPU acceleration", isOn: $wizardState.isGLEnabled)
                         .disabled(!wizardState.isDisplayEnabled)
                 }
             }
