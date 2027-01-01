@@ -17,8 +17,8 @@ concurrency:
 jobs:
   build-ipa:
     name: Build OrbitVM JIT IPA
-    # Use the standard macOS 26 hosted runner; the IPA itself remains an iOS arm64 build.
-    runs-on: macos-26
+    # Use the Intel macOS 26 runner; the IPA itself remains an iOS arm64 build.
+    runs-on: macos-26-intel
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -53,7 +53,20 @@ jobs:
         with:
           path: ./sysroot-ios-arm64
           key: orbitvm-ios-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('scripts/build_dependencies.sh', 'scripts/fixup.sh') }}-${{ hashFiles('patches/**') }}
-          restore-keys: orbitvm-ios-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('scripts/build_dependencies.sh', 'scripts/fixup.sh') }}-
+          restore-keys: |
+            orbitvm-ios-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('scripts/build_dependencies.sh', 'scripts/fixup.sh') }}-
+            orbitvm-ios-${{ runner.os }}-ARM64-${{ hashFiles('scripts/build_dependencies.sh', 'scripts/fixup.sh') }}-${{ hashFiles('patches/**') }}-
+
+      # The cached iOS sysroot contains arm64 target libraries and frameworks.
+      # Its host-only build tools are not used by the Xcode app archive step,
+      # so the Apple Silicon sysroot can be reused by this Intel runner.
+      - name: Confirm restored cross-architecture sysroot
+        if: steps.cache-sysroot.outputs.cache-matched-key != ''
+        run: |
+          echo "Restored sysroot cache: ${{ steps.cache-sysroot.outputs.cache-matched-key }}"
+          test -d ./sysroot-ios-arm64/Frameworks
+          test -d ./sysroot-ios-arm64/include
+          test -d ./sysroot-ios-arm64/lib
 
       - name: Install build requirements
         if: steps.cache-sysroot.outputs.cache-matched-key == ''
