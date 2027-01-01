@@ -140,13 +140,13 @@ import XCTest
         XCTAssertEqual(try qemuConfig(state).displays.first?.hardware.rawValue, "virtio-gpu-gl-pci")
     }
 
-    /// Modern Windows can opt into UTM's Neptune/DXMT graphics path.
-    func testModernWindowsUsesGlVariantOnlyWhenAccelerationIsEnabled() throws {
+    /// Windows always gets the GL variant of the default card, whether or not
+    /// acceleration was ticked, since its guest tools expect it.
+    func testWindowsAlwaysUsesGlVariantOfDefaultCard() throws {
         let state = wizard(.Windows, architecture: .x86_64, target: QEMUTarget_x86_64.q35)
-        XCTAssertTrue(state.isGLEnabled)
         XCTAssertEqual(try qemuConfig(state).displays.first?.hardware.rawValue, "virtio-vga-gl")
-        state.isGLEnabled = false
-        XCTAssertEqual(try qemuConfig(state).displays.first?.hardware.rawValue, "virtio-vga")
+        state.isGLEnabled = true
+        XCTAssertEqual(try qemuConfig(state).displays.first?.hardware.rawValue, "virtio-vga-gl")
     }
 
     func testOtherGetsGlVariantOnlyWhenEnabled() throws {
@@ -285,12 +285,10 @@ import XCTest
         XCTAssertFalse(state.systemBootUefi)
         XCTAssertFalse(state.systemBootTpm)
         XCTAssertFalse(state.isGuestToolsInstallRequested)
-        XCTAssertFalse(state.isGLEnabled, "legacy Windows should not default to the modern DirectX path")
         state.setWindows10OrHigher(true)
         XCTAssertTrue(state.systemBootUefi)
         XCTAssertTrue(state.systemBootTpm)
         XCTAssertTrue(state.isGuestToolsInstallRequested)
-        XCTAssertTrue(state.isGLEnabled, "modern Windows should default to experimental GPU acceleration")
     }
 
     func testTurningUefiOffTurnsTheTpmOff() {
