@@ -14,15 +14,15 @@ concurrency:
 jobs:
   build-ipa:
     name: Build OrbitVM JIT IPA
-    # Reuse the successful Apple Silicon Xcode 27 build environment.
-    runs-on: xcode-27
+    # Try the macOS 15 hosted image to avoid the current Xcode 27 runner allocation failures.
+    runs-on: macos-15
     steps:
       - name: Checkout
         uses: actions/checkout@v4
         with:
           submodules: recursive
 
-      # Record the Xcode version preselected on the macOS 26 image.
+      # Record the Xcode version preselected on the macOS 15 image.
       - name: Record Xcode version
         id: xcode-version
         run: |
@@ -42,7 +42,7 @@ jobs:
         id: cache-homebrew
         with:
           path: ~/Library/Caches/Homebrew
-          key: orbitvm-homebrew-xcode27-${{ runner.arch }}-v1
+          key: orbitvm-homebrew-macos15-${{ runner.arch }}-v1
 
       - name: Restore sysroot cache
         id: cache-sysroot
@@ -52,7 +52,7 @@ jobs:
           key: orbitvm-ios-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('scripts/build_dependencies.sh', 'scripts/fixup.sh') }}-${{ hashFiles('patches/**') }}
           restore-keys: orbitvm-ios-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('scripts/build_dependencies.sh', 'scripts/fixup.sh') }}-
 
-      # Verify the exact saved Apple Silicon sysroot cache is available before proceeding.
+      # Verify the exact saved sysroot cache is available before proceeding.
       - name: Confirm restored sysroot cache
         if: steps.cache-sysroot.outputs.cache-matched-key != ''
         run: |
@@ -95,7 +95,7 @@ jobs:
         uses: actions/cache/save@v4
         with:
           path: ~/Library/Caches/Homebrew
-          key: orbitvm-homebrew-xcode27-${{ runner.arch }}-v1
+          key: orbitvm-homebrew-macos15-${{ runner.arch }}-v1
 
       - name: Build dependencies
         if: steps.cache-sysroot.outputs.cache-matched-key == ''
