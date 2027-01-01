@@ -2,20 +2,19 @@ name: OrbitVM iOS IPAs
 
 on:
   workflow_dispatch:
-  push:
-    branches:
-      - orbitvm/overhaul
 
 permissions:
   contents: read
 
 concurrency:
+  # Keep a single OrbitVM IPA build active across branches.
   group: orbitvm-ipa
   cancel-in-progress: true
 
 jobs:
   build-ipa:
     name: Build OrbitVM JIT IPA
+    # Try the macOS 15 hosted image to avoid the current Xcode 27 runner allocation failures.
     runs-on: macos-15
     steps:
       - name: Checkout
@@ -23,6 +22,7 @@ jobs:
         with:
           submodules: recursive
 
+      # Record the Xcode version preselected on the macOS 15 image.
       - name: Record Xcode version
         id: xcode-version
         run: |
@@ -30,6 +30,8 @@ jobs:
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
           echo "Using Xcode $VERSION"
 
+      # Use the runner's prebuilt Python distribution instead of compiling/installing
+      # another Python through Homebrew.
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
@@ -50,6 +52,7 @@ jobs:
           key: orbitvm-ios-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('scripts/build_dependencies.sh', 'scripts/fixup.sh') }}-${{ hashFiles('patches/**') }}
           restore-keys: orbitvm-ios-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('scripts/build_dependencies.sh', 'scripts/fixup.sh') }}-
 
+      # Verify the exact saved sysroot cache is available before proceeding.
       - name: Confirm restored sysroot cache
         if: steps.cache-sysroot.outputs.cache-matched-key != ''
         run: |
@@ -62,6 +65,8 @@ jobs:
         if: steps.cache-sysroot.outputs.cache-matched-key == ''
         run: |
           echo "$(brew --prefix)/opt/bison/bin" >> "$GITHUB_PATH"
+          # Install only missing formulae and avoid upgrades.
+          # ldid is included here so packaging does not need a second Homebrew call.
           required=(bison pkg-config gettext glib-utils libgpg-error nasm make cmake llvm spirv-llvm-translator spirv-tools libxcb libxrandr ldid)
           missing=()
           for formula in "${required[@]}"; do
@@ -75,8 +80,12 @@ jobs:
           else
             echo "All required Homebrew formulae are already installed; skipping Homebrew."
           fi
+          # Install Meson with the runner's Python 3.12 instead of Homebrew's
+          # Meson formula, which may pull in an incompatible Python version.
           echo "$(python -m site --user-base)/bin" >> "$GITHUB_PATH"
           python -m pip install --user --disable-pip-version-check meson==1.12.1 six pyparsing pyyaml setuptools distlib mako
+          # Keep Homebrew .pc files intact: Mesa needs LLVMSPIRVLib.pc
+          # from spirv-llvm-translator during its host build.
           echo "Homebrew pkg-config files available to Meson:"
           find "$(brew --prefix)" -name "LLVMSPIRVLib.pc" -print
           test -n "$(find "$(brew --prefix)" -name "LLVMSPIRVLib.pc" -print -quit)"
@@ -92,6 +101,7 @@ jobs:
         if: steps.cache-sysroot.outputs.cache-matched-key == ''
         run: ./scripts/build_dependencies.sh -p ios -a arm64
         env:
+          # Use every available core for the JIT dependency build.
           NCPU: "0"
 
       - name: Save sysroot cache
@@ -101,6 +111,7 @@ jobs:
           path: ./sysroot-ios-arm64
           key: orbitvm-ios-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('scripts/build_dependencies.sh', 'scripts/fixup.sh') }}-${{ hashFiles('patches/**') }}-${{ github.sha }}
 
+      # Reuse Xcode's compiled modules and SwiftPM checkouts across commits.
       - name: Cache Xcode and SwiftPM build data
         uses: actions/cache@v4
         with:
@@ -141,4 +152,5 @@ jobs:
           name: OrbitVM-JIT.ipa
           path: OrbitVM-JIT.ipa
           if-no-files-found: error
+          # The IPA is already ZIP-compressed; avoid spending CPU recompressing it.
           compression-level: 0
