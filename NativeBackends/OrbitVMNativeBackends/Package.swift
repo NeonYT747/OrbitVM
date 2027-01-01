@@ -19,8 +19,6 @@ let package = Package(
     ],
     targets: [
         .binaryTarget(name: "CrateEngine", path: "Artifacts/Crate.xcframework"),
-        .binaryTarget(name: "CrateSlirp", path: "Artifacts/Slirp.xcframework"),
-        .binaryTarget(name: "CrateGLib", path: "Artifacts/GLib.xcframework"),
         .target(
             name: "HengeNative",
             dependencies: ["CrateEngine"],
@@ -59,7 +57,7 @@ let package = Package(
         ),
         .target(
             name: "OrbitVMNativeBackends",
-            dependencies: ["HengeNative", "CrateSlirp", "CrateGLib"],
+            dependencies: ["HengeNative"],
             path: "Sources/OrbitVMNativeBackends"
         )
     ]
