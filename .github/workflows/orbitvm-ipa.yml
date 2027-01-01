@@ -1,10 +1,6 @@
 name: OrbitVM iOS IPAs
 
 on:
-  push:
-    branches:
-      - main
-      - 'orbitvm/**'
   workflow_dispatch:
 
 permissions:
