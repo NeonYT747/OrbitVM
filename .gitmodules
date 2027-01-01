@@ -1,0 +1,12 @@
+[submodule "NativeBackends/Crate"]
+	path = NativeBackends/Crate
+	url = https://github.com/oneamendez/crate.git
+[submodule "NativeBackends/CrateIOSReference"]
+	path = NativeBackends/CrateIOSReference
+	url = https://github.com/oneamendez/crate-ios.git
+[submodule "NativeBackends/Henge"]
+	path = NativeBackends/Henge
+	url = https://github.com/Leviidev/Henge.git
+[submodule "NativeBackends/Husk"]
+	path = NativeBackends/Husk
+	url = https://github.com/Leviidev/Husk.git
