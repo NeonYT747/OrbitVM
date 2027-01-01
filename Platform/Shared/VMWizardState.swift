@@ -133,6 +133,9 @@ struct AlertMessage: Identifiable {
             if operatingSystem != oldValue {
                 selectedMachine = nil
                 isExpertMode = false
+                // Linux guests use the virtio-gpu GL device by default.
+                // This enables virglrenderer and, where available, Venus/Vulkan.
+                isGLEnabled = operatingSystem == .Linux
             }
         }
     }
