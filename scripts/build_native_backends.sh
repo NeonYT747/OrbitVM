@@ -62,19 +62,49 @@ for item in Crate Slirp GLib; do
     ditto "$source" "$PACKAGE/Artifacts/$item.xcframework"
 done
 
-echo "==> Staging Crate's 3D GPU stack (virglrenderer -> ANGLE -> MoltenVK)"
+echo "==> Staging Crate's 3D GPU stack with unique framework IDs"
 GPU_OUT="$OUT/CrateGPU"
 mkdir -p "$GPU_OUT"
-for framework in virglrenderer.1 epoxy EGL GLESv2 MoltenVK; do
-    source="$CRATE_IOS/Frameworks/GPU/$framework.framework"
-    [[ -d "$source" ]] || {
-        echo "Missing Crate GPU framework: $source" >&2
-        exit 1
-    }
-    rm -rf "$GPU_OUT/$framework.framework"
-    ditto "$source" "$GPU_OUT/$framework.framework"
-done
 
+rename_crate_framework() {
+    local source="$1" destination="$2" source_binary executable
+    [[ -d "$source" ]] || { echo "Missing Crate GPU framework: $source" >&2; exit 1; }
+    rm -rf "$GPU_OUT/$destination.framework"
+    ditto "$source" "$GPU_OUT/$destination.framework"
+    executable="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$GPU_OUT/$destination.framework/Info.plist")"
+    source_binary="$GPU_OUT/$destination.framework/$executable"
+    [[ -f "$source_binary" ]] || { echo "Missing framework binary: $source_binary" >&2; exit 1; }
+    if [[ "$executable" != "$destination" ]]; then
+        mv "$source_binary" "$GPU_OUT/$destination.framework/$destination"
+        /usr/libexec/PlistBuddy -c "Set :CFBundleExecutable $destination" "$GPU_OUT/$destination.framework/Info.plist"
+    fi
+    /usr/libexec/PlistBuddy -c "Set :CFBundleIdentifier com.neonyt747.orbitvm.crate.$destination" "$GPU_OUT/$destination.framework/Info.plist"
+    install_name_tool -id "@rpath/$destination.framework/$destination" "$GPU_OUT/$destination.framework/$destination"
+}
+
+rename_crate_framework "$CRATE_IOS/Frameworks/GPU/virglrenderer.1.framework" "CrateVirgl"
+rename_crate_framework "$CRATE_IOS/Frameworks/GPU/epoxy.framework" "CrateEpoxy"
+rename_crate_framework "$CRATE_IOS/Frameworks/GPU/EGL.framework" "CrateEGL"
+rename_crate_framework "$CRATE_IOS/Frameworks/GPU/GLESv2.framework" "CrateGLESv2"
+rename_crate_framework "$CRATE_IOS/Frameworks/GPU/MoltenVK.framework" "CrateMoltenVK"
+
+# Crate resolves its renderer/EGL entry points using explicit file paths;
+# patch each framework's transitive @rpath dependencies to the isolated names.
+for binary in "$GPU_OUT"/*.framework/*; do
+    [[ -f "$binary" && ! "$binary" == */Info.plist ]] || continue
+    for mapping in \
+        "@rpath/virglrenderer.1.framework/virglrenderer.1|@rpath/CrateVirgl.framework/CrateVirgl" \
+        "@rpath/epoxy.framework/epoxy|@rpath/CrateEpoxy.framework/CrateEpoxy" \
+        "@rpath/EGL.framework/EGL|@rpath/CrateEGL.framework/CrateEGL" \
+        "@rpath/GLESv2.framework/GLESv2|@rpath/CrateGLESv2.framework/CrateGLESv2" \
+        "@rpath/MoltenVK.framework/MoltenVK|@rpath/CrateMoltenVK.framework/CrateMoltenVK"; do
+        old_name="${mapping%%|*}"
+        new_name="${mapping#*|}"
+        if otool -L "$binary" 2>/dev/null | grep -Fq "$old_name"; then
+            install_name_tool -change "$old_name" "$new_name" "$binary"
+        fi
+    done
+done
 echo "==> Fetching Husk source dependencies for Henge"
 (
     cd "$HUSK"
