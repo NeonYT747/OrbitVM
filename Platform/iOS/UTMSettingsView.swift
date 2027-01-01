@@ -32,47 +32,62 @@ struct UTMSettingsView: View {
         NavigationView {
             ScrollView {
                 VStack(alignment: .leading, spacing: 22) {
-                    VStack(alignment: .leading, spacing: 7) {
-                        Text("ORBITVM / CONTROL CENTER")
-                            .font(.system(size: 10, weight: .heavy)).tracking(2).foregroundStyle(Color.cyan)
-                        Text("Make it yours.")
-                            .font(.system(size: 32, weight: .bold, design: .rounded)).tracking(-1)
-                        Text("Tune the experience and manage the settings behind your virtual machines.")
-                            .font(.subheadline).foregroundStyle(.secondary)
-                    }
-                    .padding(.top, 18)
+                    header
 
-                    VStack(alignment: .leading, spacing: 12) {
-                        settingsGroup(title: "EXPERIENCE", subtitle: "Interface and interaction", symbol: "slider.horizontal.3", tint: .cyan) {
-                            settingsRow("Appearance", detail: "System appearance and interface style", symbol: "circle.lefthalf.filled")
-                            settingsRow("Layout", detail: "OrbitVM interface and classic layout", symbol: "rectangle.3.group")
-                        }
-                        settingsGroup(title: "VIRTUAL MACHINES", subtitle: "Runtime and display preferences", symbol: "desktopcomputer", tint: Color(red: 0.62, green: 0.55, blue: 1.0)) {
-                            settingsRow("Performance", detail: "Runtime behaviour and resource usage", symbol: "gauge.with.needle")
-                            settingsRow("Display & Console", detail: "Scaling, terminal font and colours", symbol: "display")
-                            settingsRow("Background behaviour", detail: "What happens when OrbitVM is inactive", symbol: "moon")
-                        }
-                        settingsGroup(title: "ADVANCED", subtitle: "Original engine and compatibility options", symbol: "gearshape.2", tint: .orange) {
-                            Button {
-                                showSystemSettings = true
-                            } label: {
-                                HStack(spacing: 12) {
-                                    Image(systemName: "list.bullet.rectangle").foregroundStyle(.orange).frame(width: 24)
-                                    VStack(alignment: .leading, spacing: 3) {
-                                        Text("All settings").font(.system(size: 15, weight: .semibold)).foregroundStyle(.primary)
-                                        Text("Open the complete engine settings panel").font(.caption).foregroundStyle(.secondary)
-                                    }
-                                    Spacer()
-                                    Image(systemName: "chevron.right").font(.caption.weight(.bold)).foregroundStyle(.tertiary)
+                    settingsGroup(
+                        title: "SYSTEM",
+                        subtitle: "Engine configuration and compatibility",
+                        symbol: "gearshape.2",
+                        tint: .orange
+                    ) {
+                        Button {
+                            showSystemSettings = true
+                        } label: {
+                            HStack(spacing: 13) {
+                                iconTile("slider.horizontal.3", tint: .orange)
+                                VStack(alignment: .leading, spacing: 4) {
+                                    Text("All settings")
+                                        .font(.system(size: 16, weight: .semibold))
+                                        .foregroundStyle(.primary)
+                                    Text("Open the complete UTM engine settings")
+                                        .font(.caption)
+                                        .foregroundStyle(.secondary)
                                 }
-                                .padding(.vertical, 8)
+                                Spacer(minLength: 8)
+                                Image(systemName: "chevron.right")
+                                    .font(.caption.weight(.bold))
+                                    .foregroundStyle(.tertiary)
                             }
-                            .buttonStyle(.plain)
+                            .padding(.vertical, 12)
+                            .contentShape(Rectangle())
                         }
+                        .buttonStyle(.plain)
                     }
 
-                    Text("OrbitVM is based on the UTM virtual machine engine. Existing machine files remain compatible.")
-                        .font(.caption).foregroundStyle(.tertiary)
+                    settingsGroup(
+                        title: "ABOUT",
+                        subtitle: "Your OrbitVM installation",
+                        symbol: "circle.hexagongrid",
+                        tint: .cyan
+                    ) {
+                        infoRow(
+                            title: "OrbitVM",
+                            detail: "A virtual machine manager powered by the UTM engine.",
+                            symbol: "desktopcomputer"
+                        )
+                        Divider().overlay(Color.primary.opacity(0.06))
+                        infoRow(
+                            title: "Machine compatibility",
+                            detail: "Existing .UTM packages remain supported.",
+                            symbol: "shippingbox"
+                        )
+                    }
+
+                    Text("OrbitVM's advanced engine options are available in All settings. Interface controls will appear here as they become available.")
+                        .font(.caption)
+                        .foregroundStyle(.tertiary)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .padding(.horizontal, 2)
                         .padding(.bottom, 24)
                 }
                 .padding(.horizontal, 20)
@@ -98,32 +113,80 @@ struct UTMSettingsView: View {
         .navigationViewStyle(.stack)
     }
 
-    private func settingsGroup<Content: View>(title: String, subtitle: String, symbol: String, tint: Color, @ViewBuilder content: () -> Content) -> some View {
+    private var header: some View {
+        VStack(alignment: .leading, spacing: 9) {
+            HStack(spacing: 8) {
+                Image(systemName: "circle.hexagongrid.fill")
+                    .font(.system(size: 12, weight: .semibold))
+                Text("ORBITVM / CONTROL CENTER")
+                    .font(.system(size: 10, weight: .heavy))
+                    .tracking(1.8)
+            }
+            .foregroundStyle(Color.cyan)
+
+            Text("Make it yours.")
+                .font(.system(size: 32, weight: .bold, design: .rounded))
+                .tracking(-1)
+
+            Text("Manage your virtual machine environment and engine preferences.")
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .padding(.top, 18)
+        .padding(.bottom, 2)
+    }
+
+    private func settingsGroup<Content: View>(
+        title: String,
+        subtitle: String,
+        symbol: String,
+        tint: Color,
+        @ViewBuilder content: () -> Content
+    ) -> some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 9) {
                 Image(systemName: symbol).foregroundStyle(tint)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(title).font(.system(size: 10, weight: .heavy)).tracking(1.4)
-                    Text(subtitle).font(.caption2).foregroundStyle(.secondary)
+                    Text(title)
+                        .font(.system(size: 10, weight: .heavy))
+                        .tracking(1.4)
+                    Text(subtitle)
+                        .font(.caption2)
+                        .foregroundStyle(.secondary)
                 }
             }
             VStack(spacing: 0, content: content)
                 .padding(.horizontal, 14)
-                .background(Color(uiColor: .secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                .background(
+                    Color(uiColor: .secondarySystemGroupedBackground),
+                    in: RoundedRectangle(cornerRadius: 18, style: .continuous)
+                )
         }
     }
 
-    private func settingsRow(_ title: String, detail: String, symbol: String) -> some View {
-        HStack(spacing: 12) {
-            Image(systemName: symbol).font(.system(size: 15)).foregroundStyle(.secondary).frame(width: 24)
-            VStack(alignment: .leading, spacing: 3) {
-                Text(title).font(.system(size: 15, weight: .medium))
-                Text(detail).font(.caption).foregroundStyle(.secondary)
+    private func iconTile(_ symbol: String, tint: Color) -> some View {
+        Image(systemName: symbol)
+            .font(.system(size: 16, weight: .semibold))
+            .foregroundStyle(tint)
+            .frame(width: 42, height: 42)
+            .background(tint.opacity(0.12), in: RoundedRectangle(cornerRadius: 13, style: .continuous))
+    }
+
+    private func infoRow(title: String, detail: String, symbol: String) -> some View {
+        HStack(spacing: 13) {
+            iconTile(symbol, tint: .cyan)
+            VStack(alignment: .leading, spacing: 4) {
+                Text(title)
+                    .font(.system(size: 15, weight: .semibold))
+                Text(detail)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
             }
-            Spacer()
-            Text("COMING NEXT").font(.system(size: 8, weight: .heavy)).tracking(0.6).foregroundStyle(.tertiary)
+            Spacer(minLength: 0)
         }
-        .padding(.vertical, 13)
+        .padding(.vertical, 12)
     }
 }
 
