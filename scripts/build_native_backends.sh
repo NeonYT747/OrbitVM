@@ -100,6 +100,17 @@ echo "==> Building Henge VM and Metal display libraries"
       make -j"$JOBS" ios-lib build/henge-agent.gz build/tl-samples.dmg
 )
 
+mkdir -p "$OUT/Henge/deps/lib"
+# Preserve Henge's JIT and networking dependencies beside its static libraries.
+ditto "$HENGE/ios/deps/StikJIT.xcframework" "$OUT/Henge/StikJIT.xcframework"
+for dependency in libhusk_rppairing.a libslirp.a libglib-2.0.a libintl.a libpcre2-8.a; do
+    [[ -s "$HENGE/ios/deps/lib/$dependency" ]] || {
+        echo "ERROR: Expected Henge dependency missing: $HENGE/ios/deps/lib/$dependency" >&2
+        exit 1
+    }
+    cp -f "$HENGE/ios/deps/lib/$dependency" "$OUT/Henge/deps/lib/"
+done
+
 mkdir -p "$OUT/Henge"
 for artifact in \
     "$HENGE/build/ios/libhengevm.a" \
