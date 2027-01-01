@@ -1,0 +1,149 @@
+name: OrbitVM UI IPA (macOS 26)
+
+on:
+  push:
+    branches:
+      - orbitvm/ui-redesign
+    paths:
+      - '.github/workflows/orbitvm-ui-ipa.yml'
+      - 'Platform/**'
+      - 'UTM.xcodeproj/**'
+      - 'scripts/**'
+      - 'patches/**'
+      - 'Resources/**'
+      - 'Configuration/**'
+      - 'Info.plist'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: orbitvm-ui-ipa
+  cancel-in-progress: false
+
+jobs:
+  build-ipa:
+    name: Build OrbitVM UI JIT IPA
+    runs-on: macos-26
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Record runner hardware and Xcode
+        run: |
+          echo "Architecture: $(uname -m)"
+          test "$(uname -m)" = "arm64"
+          echo "CPU: $(sysctl -n machdep.cpu.brand_string)"
+          echo "Logical CPUs: $(sysctl -n hw.ncpu)"
+          echo "Memory: $(( $(sysctl -n hw.memsize) / 1024 / 1024 / 1024 )) GiB"
+          xcodebuild -version
+          df -h /
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Restore Homebrew download cache
+        uses: actions/cache/restore@v4
+        id: cache-homebrew
+        with:
+          path: ~/Library/Caches/Homebrew
+          key: orbitvm-ui-homebrew-macos26-${{ runner.arch }}-v1
+
+      - name: Restore sysroot cache
+        id: cache-sysroot
+        uses: actions/cache/restore@v4
+        with:
+          path: ./sysroot-ios-arm64
+          key: orbitvm-ui-ios-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('scripts/build_dependencies.sh', 'scripts/fixup.sh') }}-${{ hashFiles('patches/**') }}
+          restore-keys: |
+            orbitvm-ui-ios-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('scripts/build_dependencies.sh', 'scripts/fixup.sh') }}-
+
+      - name: Confirm restored sysroot cache
+        if: steps.cache-sysroot.outputs.cache-matched-key != ''
+        run: |
+          echo "Restored sysroot cache: ${{ steps.cache-sysroot.outputs.cache-matched-key }}"
+          test -d ./sysroot-ios-arm64/Frameworks
+          test -d ./sysroot-ios-arm64/include
+          test -d ./sysroot-ios-arm64/lib
+
+      - name: Install build requirements
+        if: steps.cache-sysroot.outputs.cache-matched-key == ''
+        run: |
+          echo "$(brew --prefix)/opt/bison/bin" >> "$GITHUB_PATH"
+          required=(bison pkg-config gettext glib-utils libgpg-error nasm make cmake llvm spirv-llvm-translator spirv-tools libxcb libxrandr ldid)
+          missing=()
+          for formula in "${required[@]}"; do
+            if ! brew list --versions "$formula" >/dev/null 2>&1; then
+              missing+=("$formula")
+            fi
+          done
+          if (( ${#missing[@]} )); then
+            HOMEBREW_NO_AUTO_UPDATE=1 HOMEBREW_NO_INSTALL_CLEANUP=1 brew install --formula "${missing[@]}"
+          fi
+          python -m pip install --user --disable-pip-version-check meson==1.12.1 six pyparsing pyyaml setuptools distlib mako
+
+      - name: Save Homebrew download cache
+        if: steps.cache-sysroot.outputs.cache-matched-key == '' && steps.cache-homebrew.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: ~/Library/Caches/Homebrew
+          key: orbitvm-ui-homebrew-macos26-${{ runner.arch }}-v1
+
+      - name: Build dependencies
+        if: steps.cache-sysroot.outputs.cache-matched-key == ''
+        run: ./scripts/build_dependencies.sh -p ios -a arm64
+        env:
+          NCPU: "3"
+
+      - name: Save sysroot cache
+        if: steps.cache-sysroot.outputs.cache-matched-key == ''
+        uses: actions/cache/save@v4
+        with:
+          path: ./sysroot-ios-arm64
+          key: orbitvm-ui-ios-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('scripts/build_dependencies.sh', 'scripts/fixup.sh') }}-${{ hashFiles('patches/**') }}-${{ github.sha }}
+
+      - name: Cache Xcode and SwiftPM build data
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/Library/Developer/Xcode/DerivedData
+            ~/Library/Caches/org.swift.swiftpm
+          key: orbitvm-ui-xcode-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('UTM.xcodeproj/project.pbxproj', '**/Package.resolved', 'scripts/build_utm.sh') }}-${{ github.sha }}
+          restore-keys: |
+            orbitvm-ui-xcode-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('UTM.xcodeproj/project.pbxproj', '**/Package.resolved', 'scripts/build_utm.sh') }}-
+            orbitvm-ui-xcode-${{ runner.os }}-${{ runner.arch }}-
+
+      - name: Generate OrbitVM app icons
+        run: swift scripts/generate_orbitvm_icons.swift "$GITHUB_WORKSPACE"
+
+      - name: Build app archive
+        run: ./scripts/build_utm.sh -k iphoneos -s iOS -a arm64 -o UTM
+        env:
+          PRODUCT_BUNDLE_PREFIX: com.neonyt747.orbitvm
+          XCODEBUILD_JOBS: "3"
+
+      - name: Install IPA packaging tool
+        if: steps.cache-sysroot.outputs.cache-matched-key != ''
+        run: |
+          if ! command -v ldid >/dev/null 2>&1; then
+            HOMEBREW_NO_AUTO_UPDATE=1 HOMEBREW_NO_INSTALL_CLEANUP=1 brew install --formula ldid
+          fi
+
+      - name: Package unsigned IPA
+        run: |
+          mkdir packaged
+          ./scripts/package.sh ipa UTM.xcarchive packaged
+          mv "packaged/UTM.ipa" "OrbitVM-UI-JIT.ipa"
+
+      - name: Upload IPA artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: OrbitVM-UI-JIT.ipa
+          path: OrbitVM-UI-JIT.ipa
+          if-no-files-found: error
+          compression-level: 0
