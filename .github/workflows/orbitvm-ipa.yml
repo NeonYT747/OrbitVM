@@ -17,18 +17,22 @@ concurrency:
 jobs:
   build-ipa:
     name: Build OrbitVM JIT IPA
-    runs-on: xcode-27
+    # macos-15 is the Intel hosted runner. Keep the target iOS architecture arm64;
+    # the host CPU architecture does not change the architecture of the IPA.
+    runs-on: macos-15
     steps:
       - name: Checkout
         uses: actions/checkout@v4
         with:
           submodules: recursive
 
-      - name: Select Xcode
+      # Use the Xcode version preselected on the macOS 15 Intel image.
+      - name: Record Xcode version
+        id: xcode-version
         run: |
-          if [[ "$(xcode-select -p)" != "/Applications/Xcode.app" ]]; then
-            sudo xcode-select -s /Applications/Xcode.app
-          fi
+          VERSION="$(xcodebuild -version | awk '/^Xcode / {printf "%s-", $2} /^Build version / {print $3; exit}')"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "Using Xcode $VERSION"
 
       # Use the runner's prebuilt Python distribution instead of compiling/installing
       # another Python through Homebrew.
@@ -42,7 +46,7 @@ jobs:
         id: cache-homebrew
         with:
           path: ~/Library/Caches/Homebrew
-          key: orbitvm-homebrew-xcode27-${{ runner.arch }}-v1
+          key: orbitvm-homebrew-${{ runner.os }}-${{ runner.arch }}-v1
 
       - name: Restore sysroot cache
         id: cache-sysroot
@@ -56,7 +60,7 @@ jobs:
         if: steps.cache-sysroot.outputs.cache-matched-key == ''
         run: |
           echo "$(brew --prefix)/opt/bison/bin" >> "$GITHUB_PATH"
-          # Use the Apple Silicon Xcode 27 runner; install only missing formulae and avoid upgrades.
+          # Install only missing formulae and avoid upgrades.
           # ldid is included here so packaging does not need a second Homebrew call.
           required=(bison pkg-config gettext glib-utils libgpg-error nasm make cmake llvm spirv-llvm-translator spirv-tools libxcb libxrandr ldid)
           missing=()
@@ -72,7 +76,7 @@ jobs:
             echo "All required Homebrew formulae are already installed; skipping Homebrew."
           fi
           # Install Meson with the runner's Python 3.12 instead of Homebrew's
-          # meson formula, which pulls in Python 3.15 and can fail at brew link.
+          # Meson formula, which may pull in an incompatible Python version.
           echo "$(python -m site --user-base)/bin" >> "$GITHUB_PATH"
           python -m pip install --user --disable-pip-version-check meson==1.12.1 six pyparsing pyyaml setuptools distlib mako
           # Keep Homebrew .pc files intact: Mesa needs LLVMSPIRVLib.pc
@@ -86,7 +90,7 @@ jobs:
         uses: actions/cache/save@v4
         with:
           path: ~/Library/Caches/Homebrew
-          key: orbitvm-homebrew-xcode27-${{ runner.arch }}-v1
+          key: orbitvm-homebrew-${{ runner.os }}-${{ runner.arch }}-v1
 
       - name: Build dependencies
         if: steps.cache-sysroot.outputs.cache-matched-key == ''
@@ -103,15 +107,6 @@ jobs:
           key: orbitvm-ios-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('scripts/build_dependencies.sh', 'scripts/fixup.sh') }}-${{ hashFiles('patches/**') }}-${{ github.sha }}
 
       # Reuse Xcode's compiled modules and SwiftPM checkouts across commits.
-      # The commit-specific key lets each successful build publish a fresh snapshot;
-      # restore-keys falls back to the newest compatible snapshot.
-      - name: Record Xcode version
-        id: xcode-version
-        run: |
-          VERSION="$(xcodebuild -version | awk '/^Xcode / {printf "%s-", $2} /^Build version / {print $3; exit}')"
-          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
-          echo "Using Xcode $VERSION"
-
       - name: Cache Xcode and SwiftPM build data
         uses: actions/cache@v4
         with:
