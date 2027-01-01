@@ -27,59 +27,83 @@ struct VMCardView: View {
     #endif
     
     var body: some View {
-        HStack {
-            if vm.isShortcut {
-                Logo(logo: PlatformImage(contentsOfURL: vm.detailsIconUrl))
-                        .overlay(Image(systemName: "arrowshape.turn.up.forward.fill")
-                                    .resizable()
-                                    .frame(width: 8, height: 8)
-                                    .aspectRatio(contentMode: .fit), alignment: .bottomLeading)
-            } else {
-                Logo(logo: PlatformImage(contentsOfURL: vm.detailsIconUrl))
+        HStack(spacing: 14) {
+            ZStack {
+                RoundedRectangle(cornerRadius: 16, style: .continuous)
+                    .fill(Color.cyan.opacity(0.11))
+                    .frame(width: 58, height: 58)
+                if vm.isShortcut {
+                    Logo(logo: PlatformImage(contentsOfURL: vm.detailsIconUrl))
+                        .overlay(alignment: .bottomLeading) {
+                            Image(systemName: "arrowshape.turn.up.forward.fill")
+                                .font(.system(size: 9, weight: .bold))
+                                .padding(4)
+                                .background(Color(uiColor: .secondarySystemGroupedBackground), in: Circle())
+                        }
+                } else {
+                    Logo(logo: PlatformImage(contentsOfURL: vm.detailsIconUrl))
+                }
             }
-            VStack(alignment: .leading) {
+            .frame(width: 58, height: 58)
+
+            VStack(alignment: .leading, spacing: 5) {
                 Text(vm.detailsTitleLabel)
-                    .font(.headline)
+                    .font(.system(size: 16, weight: .bold, design: .rounded))
+                    .foregroundStyle(.primary)
+                    .lineLimit(1)
                 Text(vm.detailsSubtitleLabel)
-                    .font(.subheadline)
-            }.lineLimit(1)
-            .truncationMode(.tail)
-            Spacer()
+                    .font(.system(size: 12, weight: .medium))
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+                HStack(spacing: 5) {
+                    Circle()
+                        .fill(vm.isStopped ? Color.secondary.opacity(0.55) : (vm.isBusy ? Color.orange : Color.green))
+                        .frame(width: 6, height: 6)
+                    Text(vm.isStopped ? "STOPPED" : (vm.isBusy ? "WORKING" : "RUNNING"))
+                        .font(.system(size: 9, weight: .heavy))
+                        .tracking(0.9)
+                        .foregroundStyle(.secondary)
+                }
+                .padding(.top, 2)
+            }
+            Spacer(minLength: 4)
             if vm.isStopped {
-                #if !os(visionOS) // tap target too small
+                #if !os(visionOS)
                 Button {
                     data.run(vm: vm)
                 } label: {
-                    Label("Run", systemImage: "play.circle.fill")
-                        .font(.largeTitle)
-                        .labelStyle(.iconOnly)
+                    Image(systemName: "play.fill")
+                        .font(.system(size: 14, weight: .bold))
+                        .foregroundStyle(Color.black)
+                        .frame(width: 42, height: 42)
+                        .background(Color.cyan, in: Circle())
                 }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Run")
                 .accessibilityIdentifier(UTMAccessibilityID.Library.run(named: vm.detailsTitleLabel))
                 #endif
             } else if vm.isBusy {
                 Spinner(size: .large)
+                    .frame(width: 42, height: 42)
             }
         }
-        #if os(iOS)
         .padding(14)
-        .background(Color.accentColor.opacity(0.06), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .frame(maxWidth: .infinity, alignment: .leading)
+        #if os(iOS)
+        .background(Color(uiColor: .secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 21, style: .continuous))
         .overlay {
-            RoundedRectangle(cornerRadius: 16, style: .continuous)
-                .stroke(Color.accentColor.opacity(0.12), lineWidth: 1)
+            RoundedRectangle(cornerRadius: 21, style: .continuous)
+                .stroke(Color.primary.opacity(0.07), lineWidth: 1)
         }
         #else
         .padding([.top, .bottom], 10)
         #endif
         .buttonStyle(.plain)
         #if os(macOS)
-        .onDoubleClick {
-            data.run(vm: vm)
-        }
+        .onDoubleClick { data.run(vm: vm) }
         .accessibilityElement(children: .contain)
         #else
-        .simultaneousGesture(TapGesture(count: 2).onEnded {
-            data.run(vm: vm)
-        })
+        .simultaneousGesture(TapGesture(count: 2).onEnded { data.run(vm: vm) })
         #endif
         .accessibilityIdentifier(UTMAccessibilityID.Library.card(named: vm.detailsTitleLabel))
     }
