@@ -60,8 +60,7 @@ struct VMWizardStartView: View {
                 VStack(alignment: .leading, spacing: 8) {
                     Text("ORBITVM / NEW MACHINE")
                         .font(.system(size: 10, weight: .heavy)).tracking(2).foregroundStyle(Color.cyan)
-                    Text("What are we
-running today?")
+                    Text("What are we\nrunning today?")
                         .font(.system(size: 34, weight: .bold, design: .rounded)).tracking(-1)
                     Text("Choose how OrbitVM should run your operating system.")
                         .font(.subheadline).foregroundStyle(.secondary)
