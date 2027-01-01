@@ -46,7 +46,7 @@ func renderIcon(to path: String, variant: String) throws {
     // Rear orbit.
     context.saveGState()
     context.translateBy(x: 512, y: 505)
-    context.rotate(by: -.42)
+    context.rotate(by: -0.42)
     context.setLineWidth(18)
     context.setStrokeColor(secondary)
     context.addEllipse(in: CGRect(x: -420, y: -170, width: 840, height: 340))
@@ -83,7 +83,7 @@ func renderIcon(to path: String, variant: String) throws {
     // Foreground orbital arc and satellite.
     context.saveGState()
     context.translateBy(x: 512, y: 505)
-    context.rotate(by: -.42)
+    context.rotate(by: -0.42)
     let orbit = CGMutablePath()
     orbit.addArc(center: .zero, radius: 420, startAngle: .pi * 0.08, endAngle: .pi * 0.92, clockwise: false)
     context.addPath(orbit)
