@@ -108,9 +108,9 @@ jobs:
       - name: Record Xcode version
         id: xcode-version
         run: |
-          VERSION="$(xcodebuild -version | tr '\\n' '-')"
+          VERSION="$(xcodebuild -version | awk '/^Xcode / {printf "%s-", $2} /^Build version / {print $3; exit}')"
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
-          echo "Using $VERSION"
+          echo "Using Xcode $VERSION"
 
       - name: Cache Xcode and SwiftPM build data
         uses: actions/cache@v4
