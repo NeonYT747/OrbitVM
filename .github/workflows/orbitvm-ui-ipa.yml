@@ -1,4 +1,4 @@
-name: OrbitVM UI IPA (macOS 26)
+name: OrbitVM UI IPA (macOS 26 Intel)
 
 on:
   push:
@@ -24,8 +24,8 @@ concurrency:
 
 jobs:
   build-ipa:
-    name: Build OrbitVM UI JIT IPA
-    runs-on: macos-26
+    name: Build OrbitVM UI JIT IPA (Intel)
+    runs-on: macos-26-intel
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -35,7 +35,7 @@ jobs:
       - name: Record runner hardware and Xcode
         run: |
           echo "Architecture: $(uname -m)"
-          test "$(uname -m)" = "arm64"
+          test "$(uname -m)" = "x86_64"
           echo "CPU: $(sysctl -n machdep.cpu.brand_string)"
           echo "Logical CPUs: $(sysctl -n hw.ncpu)"
           echo "Memory: $(( $(sysctl -n hw.memsize) / 1024 / 1024 / 1024 )) GiB"
@@ -52,7 +52,7 @@ jobs:
         id: cache-homebrew
         with:
           path: ~/Library/Caches/Homebrew
-          key: orbitvm-ui-homebrew-macos26-${{ runner.arch }}-v1
+          key: orbitvm-ui-homebrew-macos26-intel-v2
 
       - name: Restore sysroot cache
         id: cache-sysroot
@@ -92,7 +92,7 @@ jobs:
         uses: actions/cache/save@v4
         with:
           path: ~/Library/Caches/Homebrew
-          key: orbitvm-ui-homebrew-macos26-${{ runner.arch }}-v1
+          key: orbitvm-ui-homebrew-macos26-intel-v2
 
       - name: Build dependencies
         if: steps.cache-sysroot.outputs.cache-matched-key == ''
