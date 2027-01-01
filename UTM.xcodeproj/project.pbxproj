@@ -6431,7 +6431,7 @@
 					"$(inherited)",
 				);
 				INFOPLIST_FILE = "$(DERIVED_FILE_DIR)/Info.plist";
-				INFOPLIST_KEY_CFBundleDisplayName = "OrbitVM TCTI";
+				INFOPLIST_KEY_CFBundleDisplayName = "OrbitVM SE";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
@@ -6439,7 +6439,7 @@
 				PLATFORM_SUFFIX = "-TCI";
 				PRODUCT_BUNDLE_IDENTIFIER = "$(PRODUCT_BUNDLE_PREFIX:default=com.utmapp).UTM-SE";
 				PRODUCT_MODULE_NAME = UTM;
-				PRODUCT_NAME = "UTM SE";
+				PRODUCT_NAME = "OrbitVM SE";
 				PROVISIONING_PROFILE_SPECIFIER = "$(PROVISIONING_PROFILE_SPECIFIER_SE:default=)";
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator xros xrsimulator";
 				SUPPORTS_MACCATALYST = NO;
@@ -6472,7 +6472,7 @@
 					"$(inherited)",
 				);
 				INFOPLIST_FILE = "$(DERIVED_FILE_DIR)/Info.plist";
-				INFOPLIST_KEY_CFBundleDisplayName = "OrbitVM TCTI";
+				INFOPLIST_KEY_CFBundleDisplayName = "OrbitVM SE";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
@@ -6480,7 +6480,7 @@
 				PLATFORM_SUFFIX = "-TCI";
 				PRODUCT_BUNDLE_IDENTIFIER = "$(PRODUCT_BUNDLE_PREFIX:default=com.utmapp).UTM-SE";
 				PRODUCT_MODULE_NAME = UTM;
-				PRODUCT_NAME = "UTM SE";
+				PRODUCT_NAME = "OrbitVM SE";
 				PROVISIONING_PROFILE_SPECIFIER = "$(PROVISIONING_PROFILE_SPECIFIER_SE:default=)";
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator xros xrsimulator";
 				SUPPORTS_MACCATALYST = NO;
