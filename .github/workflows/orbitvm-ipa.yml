@@ -2,9 +2,6 @@ name: OrbitVM iOS IPAs
 
 on:
   workflow_dispatch:
-  push:
-    branches:
-      - orbitvm/overhaul
 
 permissions:
   contents: read
