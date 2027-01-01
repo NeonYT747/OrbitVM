@@ -1,8 +1,8 @@
                                                                      OrbitVM
 OrbitVM is a fork of UTM focusing on changing the UI.
 It won't have a signed ipa and won't be available on the app store since I don't have a paid apple account so you need to sign it yourself with an apple ID signer or an enterprise certificate signer.
-There are 2 versions. TCTI and JIT
-TCTI (Threaded Tiny Code Interpreter) doesn't need a JIT enabler. TCTI executes pre-compiled instruction chains. Meaning, instead of translating it at full speed, it translates the code slower and safer by translating it in safe pre-made blocks of code for the iPhone to execute. However, it is way slower than JIT (5-10x slower). I don't recommend using this version with modern operating systems such as Windows 7-11, or other heavy Linux distros such as Ubuntu, Fedora, Red Hat, etc. Use this version only for retro operating systems such as retro windows and older Linux distros or more lightweight versions with lightweight desktop environments.
+There are 2 versions. OrbitVM SE and OrbitVM JIT
+OrbitVM SE (Threaded Tiny Code Interpreter) doesn't need a JIT enabler. TCTI executes pre-compiled instruction chains. Meaning, instead of translating it at full speed, it translates the code slower and safer by translating it in safe pre-made blocks of code for the iPhone to execute. However, it is way slower than JIT (5-10x slower). I don't recommend using this version with modern operating systems such as Windows 7-11, or other heavy Linux distros such as Ubuntu, Fedora, Red Hat, etc. Use this version only for retro operating systems such as retro windows and older Linux distros or more lightweight versions with lightweight desktop environments.
 
 JIT (Just in time) works by translating the code at full speed making the user experience more pleasant. Though it is still emulation so it will not be blazing fast. This version requires a JIT enabler such as StikDebug, SideJIT, AltJIT or StosDebug. 
 There is currently no HV version that allows users to translate it at near native speeds (for people on the iPhone 14 pro/pro max on iOS 16.0 - 16.3.1 or for people on M1/M2 iPad. For HV to work you need to be on iPadOS 14.0 - 16.3.1 jailbroken or with Trollstore installed).
@@ -83,7 +83,7 @@ UTM is also available for macOS: https://docs.getutm.app/installation/macos/
 
 ## OrbitVM iOS builds
 
-The GitHub Actions **OrbitVM iOS IPAs** workflow produces separate unsigned `OrbitVM-JIT.ipa` and `OrbitVM-TCTI.ipa` artifacts on pushes to `main` and manual runs. Download them from the completed workflow run's Artifacts section, then sign with your Apple ID or certificate before installing on a stock device. TCI does not need JIT; the JIT build needs a supported JIT launch method.
+The GitHub Actions **OrbitVM iOS IPAs** workflow produces separate unsigned `OrbitVM-JIT.ipa` and `OrbitVM-SE.ipa` artifacts on pushes to `main` and manual runs. Download them from the completed workflow run's Artifacts section, then sign with your Apple ID or certificate before installing on a stock device. TCI does not need JIT; the JIT build needs a supported JIT launch method.
 
 ## Development
 
