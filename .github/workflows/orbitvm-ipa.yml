@@ -11,14 +11,15 @@ permissions:
   contents: read
 
 concurrency:
-  group: orbitvm-ipa-${{ github.ref }}
+  # Keep a single OrbitVM IPA build active across branches.
+  group: orbitvm-ipa
   cancel-in-progress: true
 
 jobs:
   build-ipa:
     name: Build OrbitVM JIT IPA
-    # Use the Intel macOS 26 runner; the IPA itself remains an iOS arm64 build.
-    runs-on: macos-26-intel
+    # Reuse the successful Apple Silicon Xcode 27 build environment.
+    runs-on: xcode-27
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -45,7 +46,7 @@ jobs:
         id: cache-homebrew
         with:
           path: ~/Library/Caches/Homebrew
-          key: orbitvm-homebrew-${{ runner.os }}-${{ runner.arch }}-v1
+          key: orbitvm-homebrew-xcode27-${{ runner.arch }}-v1
 
       - name: Restore sysroot cache
         id: cache-sysroot
@@ -53,14 +54,10 @@ jobs:
         with:
           path: ./sysroot-ios-arm64
           key: orbitvm-ios-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('scripts/build_dependencies.sh', 'scripts/fixup.sh') }}-${{ hashFiles('patches/**') }}
-          restore-keys: |
-            orbitvm-ios-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('scripts/build_dependencies.sh', 'scripts/fixup.sh') }}-
-            orbitvm-ios-${{ runner.os }}-ARM64-${{ hashFiles('scripts/build_dependencies.sh', 'scripts/fixup.sh') }}-${{ hashFiles('patches/**') }}-
+          restore-keys: orbitvm-ios-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('scripts/build_dependencies.sh', 'scripts/fixup.sh') }}-
 
-      # The cached iOS sysroot contains arm64 target libraries and frameworks.
-      # Its host-only build tools are not used by the Xcode app archive step,
-      # so the Apple Silicon sysroot can be reused by this Intel runner.
-      - name: Confirm restored cross-architecture sysroot
+      # Verify the exact saved Apple Silicon sysroot cache is available before proceeding.
+      - name: Confirm restored sysroot cache
         if: steps.cache-sysroot.outputs.cache-matched-key != ''
         run: |
           echo "Restored sysroot cache: ${{ steps.cache-sysroot.outputs.cache-matched-key }}"
@@ -102,7 +99,7 @@ jobs:
         uses: actions/cache/save@v4
         with:
           path: ~/Library/Caches/Homebrew
-          key: orbitvm-homebrew-${{ runner.os }}-${{ runner.arch }}-v1
+          key: orbitvm-homebrew-xcode27-${{ runner.arch }}-v1
 
       - name: Build dependencies
         if: steps.cache-sysroot.outputs.cache-matched-key == ''
