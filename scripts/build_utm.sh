@@ -91,7 +91,14 @@ if [ ! -z "$TEAM_IDENTIFIER" ]; then
     TEAM_IDENTIFIER_PREFIX="TeamIdentifierPrefix=${TEAM_IDENTIFIER}."
 fi
 
-xcodebuild archive -archivePath "$OUTPUT" -scheme "$SCHEME" -destination "generic/platform=$PLATFORM" ARCHS="$ARCH" PRODUCT_BUNDLE_PREFIX="$PRODUCT_BUNDLE_PREFIX" -configuration Release -skipPackagePluginValidation CODE_SIGNING_ALLOWED=NO $TEAM_IDENTIFIER_PREFIX
+XCODEBUILD_JOBS="${XCODEBUILD_JOBS:-$(sysctl -n hw.ncpu)}"
+case "$XCODEBUILD_JOBS" in
+    ''|*[!0-9]*|0 )
+        echo "Invalid XCODEBUILD_JOBS value: $XCODEBUILD_JOBS" >&2
+        exit 1
+        ;;
+esac
+xcodebuild archive -archivePath "$OUTPUT" -scheme "$SCHEME" -destination "generic/platform=$PLATFORM" -parallelizeTargets -jobs "$XCODEBUILD_JOBS" ARCHS="$ARCH" PRODUCT_BUNDLE_PREFIX="$PRODUCT_BUNDLE_PREFIX" -configuration Release -skipPackagePluginValidation CODE_SIGNING_ALLOWED=NO COMPILER_INDEX_STORE_ENABLE=NO -showBuildTimingSummary $TEAM_IDENTIFIER_PREFIX
 BUILT_PATH=$(find $OUTPUT.xcarchive -name '*.app' -type d | head -1)
 # Only retain the target architecture to address < iOS 15 crash & save disk space
 if [ "$SDK" == "iphoneos" ]; then

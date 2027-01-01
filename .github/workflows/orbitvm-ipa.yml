@@ -2,6 +2,9 @@ name: OrbitVM iOS IPAs
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - orbitvm/overhaul
 
 permissions:
   contents: read
@@ -14,15 +17,25 @@ concurrency:
 jobs:
   build-ipa:
     name: Build OrbitVM JIT IPA
-    # Try the macOS 15 hosted image to avoid the current Xcode 27 runner allocation failures.
-    runs-on: macos-15
+    # Explicit Intel x64 runner: 4 CPU cores and 14 GB RAM on the standard hosted image.
+    runs-on: macos-26-intel
     steps:
       - name: Checkout
         uses: actions/checkout@v4
         with:
           submodules: recursive
 
-      # Record the Xcode version preselected on the macOS 15 image.
+      # Confirm the requested runner is really Intel and record its available resources.
+      - name: Record Intel runner hardware
+        run: |
+          echo "Architecture: $(uname -m)"
+          test "$(uname -m)" = "x86_64"
+          echo "CPU: $(sysctl -n machdep.cpu.brand_string)"
+          echo "Logical CPUs: $(sysctl -n hw.ncpu)"
+          echo "Memory: $(( $(sysctl -n hw.memsize) / 1024 / 1024 / 1024 )) GiB"
+          df -h /
+
+      # Record the Xcode version preselected on the macOS 26 Intel image.
       - name: Record Xcode version
         id: xcode-version
         run: |
@@ -42,15 +55,15 @@ jobs:
         id: cache-homebrew
         with:
           path: ~/Library/Caches/Homebrew
-          key: orbitvm-homebrew-macos15-${{ runner.arch }}-v1
+          key: orbitvm-homebrew-macos26-${{ runner.arch }}-v1
 
       - name: Restore sysroot cache
         id: cache-sysroot
         uses: actions/cache/restore@v4
         with:
           path: ./sysroot-ios-arm64
-          key: orbitvm-ios-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('scripts/build_dependencies.sh', 'scripts/fixup.sh') }}-${{ hashFiles('patches/**') }}
-          restore-keys: orbitvm-ios-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('scripts/build_dependencies.sh', 'scripts/fixup.sh') }}-
+          key: orbitvm-ios-${{ runner.os }}-${{ runner.arch }}-${{ steps.xcode-version.outputs.version }}-${{ hashFiles('scripts/build_dependencies.sh', 'scripts/fixup.sh') }}-${{ hashFiles('patches/**') }}
+          restore-keys: orbitvm-ios-${{ runner.os }}-${{ runner.arch }}-${{ steps.xcode-version.outputs.version }}-${{ hashFiles('scripts/build_dependencies.sh', 'scripts/fixup.sh') }}-
 
       # Verify the exact saved sysroot cache is available before proceeding.
       - name: Confirm restored sysroot cache
@@ -95,21 +108,21 @@ jobs:
         uses: actions/cache/save@v4
         with:
           path: ~/Library/Caches/Homebrew
-          key: orbitvm-homebrew-macos15-${{ runner.arch }}-v1
+          key: orbitvm-homebrew-macos26-${{ runner.arch }}-v1
 
       - name: Build dependencies
         if: steps.cache-sysroot.outputs.cache-matched-key == ''
         run: ./scripts/build_dependencies.sh -p ios -a arm64
         env:
           # Use every available core for the JIT dependency build.
-          NCPU: "0"
+          NCPU: "4"
 
       - name: Save sysroot cache
         if: steps.cache-sysroot.outputs.cache-matched-key == ''
         uses: actions/cache/save@v4
         with:
           path: ./sysroot-ios-arm64
-          key: orbitvm-ios-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('scripts/build_dependencies.sh', 'scripts/fixup.sh') }}-${{ hashFiles('patches/**') }}-${{ github.sha }}
+          key: orbitvm-ios-${{ runner.os }}-${{ runner.arch }}-${{ steps.xcode-version.outputs.version }}-${{ hashFiles('scripts/build_dependencies.sh', 'scripts/fixup.sh') }}-${{ hashFiles('patches/**') }}-${{ github.sha }}
 
       # Reuse Xcode's compiled modules and SwiftPM checkouts across commits.
       - name: Cache Xcode and SwiftPM build data
@@ -118,9 +131,9 @@ jobs:
           path: |
             ~/Library/Developer/Xcode/DerivedData
             ~/Library/Caches/org.swift.swiftpm
-          key: orbitvm-xcode-${{ runner.os }}-${{ runner.arch }}-${{ steps.xcode-version.outputs.version }}-${{ hashFiles('UTM.xcodeproj/project.pbxproj', '**/Package.resolved') }}-${{ github.sha }}
+          key: orbitvm-xcode-${{ runner.os }}-${{ runner.arch }}-${{ steps.xcode-version.outputs.version }}-${{ hashFiles('UTM.xcodeproj/project.pbxproj', '**/Package.resolved', 'scripts/build_utm.sh') }}-${{ github.sha }}
           restore-keys: |
-            orbitvm-xcode-${{ runner.os }}-${{ runner.arch }}-${{ steps.xcode-version.outputs.version }}-${{ hashFiles('UTM.xcodeproj/project.pbxproj', '**/Package.resolved') }}-
+            orbitvm-xcode-${{ runner.os }}-${{ runner.arch }}-${{ steps.xcode-version.outputs.version }}-${{ hashFiles('UTM.xcodeproj/project.pbxproj', '**/Package.resolved', 'scripts/build_utm.sh') }}-
             orbitvm-xcode-${{ runner.os }}-${{ runner.arch }}-${{ steps.xcode-version.outputs.version }}-
 
       - name: Generate OrbitVM app icons
@@ -130,6 +143,7 @@ jobs:
         run: ./scripts/build_utm.sh -k iphoneos -s iOS -a arm64 -o UTM
         env:
           PRODUCT_BUNDLE_PREFIX: com.neonyt747.orbitvm
+          XCODEBUILD_JOBS: "4"
 
       - name: Install IPA packaging tool
         if: steps.cache-sysroot.outputs.cache-matched-key != ''
