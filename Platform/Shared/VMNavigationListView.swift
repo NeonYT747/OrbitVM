@@ -188,7 +188,7 @@ struct VMNavigationListView: View {
 
     private var editionLabel: String {
         #if WITH_QEMU_TCI
-        return "TCTI - NO JIT"
+        return "ORBITVM SE"
         #elseif WITH_REMOTE
         return "REMOTE"
         #else
