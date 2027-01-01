@@ -134,6 +134,12 @@ struct VMWizardHardwareView: View {
                 }
             }
 
+            if !wizardState.useVirtualization && wizardState.operatingSystem == .Windows && wizardState.isWindows10OrHigher {
+                DetailedSection("Windows 11 Graphics", description: "Experimental DirectX acceleration through UTM's virtio-gpu, Neptune and DXMT-to-Metal path. Install the latest Windows guest tools and select the experimental graphics driver when offered. Compatibility varies by application and device.") {
+                    Toggle("Enable experimental DirectX acceleration", isOn: $wizardState.isGLEnabled)
+                }
+            }
+
             if !wizardState.useVirtualization && wizardState.isExpertMode {
                 Section {
                     Toggle("Legacy Hardware", isOn: $wizardState.legacyHardware)
