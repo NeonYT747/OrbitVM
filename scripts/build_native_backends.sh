@@ -47,6 +47,7 @@ pin_check "$HUSK" "c693e439ac36cae9ac2883e048a9d7446dd02094"
 
 mkdir -p "$OUT"
 export PATH="$HOME/.cargo/bin:$PATH"
+export CARGO_BUILD_JOBS="$JOBS"
 
 echo "==> Installing Rust iOS targets needed by Crate"
 for target in aarch64-apple-ios aarch64-apple-ios-sim aarch64-apple-darwin; do
@@ -62,7 +63,7 @@ echo "==> Building Crate's iOS libslirp and GLib frameworks"
 # these frameworks are linked into the app.
 (
     cd "$CRATE_IOS"
-    ./Scripts/build-slirp.sh
+    bash Scripts/build-slirp.sh
 )
 ditto "$CRATE_IOS/Frameworks/Slirp.xcframework" "$OUT/Slirp.xcframework"
 ditto "$CRATE_IOS/Frameworks/GLib.xcframework" "$OUT/GLib.xcframework"
