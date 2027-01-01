@@ -106,82 +106,106 @@ struct VMNavigationListView: View {
 
     #if os(iOS)
     private var orbitHeader: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            HStack(spacing: 12) {
-                Image(systemName: "circle.dotted.circle.fill")
-                    .font(.system(size: 30, weight: .medium))
-                    .foregroundColor(.accentColor)
-                VStack(alignment: .leading, spacing: 3) {
-                    Text("VM LIBRARY")
-                        .font(.caption.weight(.bold))
-                        .tracking(1.4)
-                    Text("Your machines, ready to launch.")
+        VStack(alignment: .leading, spacing: 18) {
+            HStack(alignment: .top) {
+                VStack(alignment: .leading, spacing: 6) {
+                    Text("ORBITVM")
+                        .font(.system(size: 12, weight: .black, design: .rounded))
+                        .tracking(2.6)
+                        .foregroundStyle(Color.cyan)
+                    Text("Your virtual
+universe.")
+                        .font(.system(size: 34, weight: .bold, design: .rounded))
+                        .tracking(-1.2)
+                        .foregroundStyle(.primary)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Text("Everything you run, in one place.")
                         .font(.subheadline)
-                        .foregroundColor(.secondary)
+                        .foregroundStyle(.secondary)
                 }
-                Spacer(minLength: 0)
-            }
-            HStack {
-                Label("\(data.virtualMachines.count) machines", systemImage: "square.stack.3d.up")
-                    .font(.caption.weight(.semibold))
-                    .foregroundColor(.secondary)
                 Spacer()
+                ZStack {
+                    Circle().fill(Color.cyan.opacity(0.10)).frame(width: 76, height: 76)
+                    Circle().stroke(Color.cyan.opacity(0.35), lineWidth: 1).frame(width: 58, height: 58)
+                    Image(systemName: "circle.hexagongrid.fill")
+                        .font(.system(size: 30, weight: .light))
+                        .foregroundStyle(Color.cyan)
+                }
+                .padding(.top, 5)
+            }
+            HStack(spacing: 0) {
+                metric(value: "\(data.virtualMachines.count)", label: "MACHINES")
+                Rectangle().fill(Color.primary.opacity(0.12)).frame(width: 1, height: 30)
+                metric(value: "\(data.pendingVMs.count)", label: "DOWNLOADING")
+                Spacer(minLength: 8)
                 Text(editionLabel)
-                    .font(.caption2.weight(.bold))
-                    .tracking(0.5)
-                    .padding(.horizontal, 9)
-                    .padding(.vertical, 5)
-                    .background(Color.accentColor.opacity(0.14), in: Capsule())
+                    .font(.system(size: 10, weight: .heavy, design: .rounded))
+                    .tracking(1)
+                    .foregroundStyle(Color.cyan)
+                    .padding(.horizontal, 11)
+                    .padding(.vertical, 8)
+                    .background(Color.cyan.opacity(0.10), in: Capsule())
             }
         }
-        .padding(16)
+        .padding(20)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background {
-            RoundedRectangle(cornerRadius: 18, style: .continuous)
-                .fill(
-                    LinearGradient(
-                        colors: [Color.accentColor.opacity(0.16), Color.accentColor.opacity(0.04)],
-                        startPoint: .topLeading,
-                        endPoint: .bottomTrailing
-                    )
-                )
+            ZStack(alignment: .topTrailing) {
+                RoundedRectangle(cornerRadius: 26, style: .continuous)
+                    .fill(Color(uiColor: .secondarySystemGroupedBackground))
+                Circle()
+                    .fill(Color.cyan.opacity(0.08))
+                    .frame(width: 180, height: 180)
+                    .blur(radius: 24)
+                    .offset(x: 55, y: -75)
+            }
         }
-        .overlay {
-            RoundedRectangle(cornerRadius: 18, style: .continuous)
-                .stroke(Color.accentColor.opacity(0.16), lineWidth: 1)
-        }
+        .overlay(RoundedRectangle(cornerRadius: 26, style: .continuous).stroke(Color.primary.opacity(0.07), lineWidth: 1))
         .padding(.horizontal, 14)
-        .padding(.top, 10)
-        .padding(.bottom, 6)
+        .padding(.top, 12)
+        .padding(.bottom, 10)
+    }
+
+    private func metric(value: String, label: String) -> some View {
+        VStack(alignment: .leading, spacing: 3) {
+            Text(value).font(.system(size: 21, weight: .bold, design: .rounded)).foregroundStyle(.primary)
+            Text(label).font(.system(size: 9, weight: .bold)).tracking(1).foregroundStyle(.secondary)
+        }
+        .frame(minWidth: 90, alignment: .leading)
     }
 
     @ViewBuilder
     private var orbitEmptyState: some View {
-        VStack(spacing: 12) {
-            Image(systemName: "circle.dotted.circle")
-                .font(.system(size: 34))
-                .foregroundColor(.accentColor)
-            Text("Start your first orbit")
-                .font(.headline)
-            Text("Create a virtual machine or import an existing one to get started.")
-                .font(.subheadline)
-                .multilineTextAlignment(.center)
-                .foregroundColor(.secondary)
+        VStack(alignment: .leading, spacing: 18) {
+            HStack {
+                Text("GET STARTED").font(.system(size: 10, weight: .heavy)).tracking(1.8).foregroundStyle(Color.cyan)
+                Spacer()
+                Image(systemName: "sparkles").foregroundStyle(Color.cyan)
+            }
+            VStack(alignment: .leading, spacing: 8) {
+                Text("Nothing here. Yet.")
+                    .font(.system(size: 25, weight: .bold, design: .rounded))
+                Text("Create your first machine or bring an existing .UTM package into OrbitVM.")
+                    .font(.subheadline).foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
             Button(action: { data.newVM() }) {
-                Label("Create a virtual machine", systemImage: "plus")
-                    .font(.subheadline.weight(.semibold))
-                    .padding(.horizontal, 14)
-                    .padding(.vertical, 10)
-                    .background(Color.accentColor, in: Capsule())
-                    .foregroundColor(.white)
+                HStack {
+                    Image(systemName: "plus").font(.system(size: 14, weight: .bold))
+                    Text("Create your first VM").font(.system(size: 15, weight: .semibold))
+                    Spacer()
+                    Image(systemName: "arrow.up.right").font(.system(size: 12, weight: .bold))
+                }
+                .foregroundStyle(Color.black)
+                .padding(16)
+                .background(Color.cyan, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
             }
             .buttonStyle(.plain)
-            .padding(.top, 3)
         }
-        .frame(maxWidth: .infinity)
-        .padding(.horizontal, 24)
-        .padding(.vertical, 28)
-        .background(Color.accentColor.opacity(0.05), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .padding(20)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Color(uiColor: .secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 24, style: .continuous).stroke(Color.primary.opacity(0.07), lineWidth: 1))
         .padding(.horizontal, 14)
         .padding(.top, 6)
     }
