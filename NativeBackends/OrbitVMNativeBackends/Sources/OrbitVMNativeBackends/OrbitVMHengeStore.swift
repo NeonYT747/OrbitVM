@@ -85,6 +85,10 @@ public final class OrbitVMHengeStore: ObservableObject {
         load()
     }
 
+    public func clearError() {
+        errorMessage = nil
+    }
+
     private func load() {
         guard let data = try? Data(contentsOf: listURL),
               let stored = try? JSONDecoder().decode([OrbitVMHengeMachine].self, from: data) else {
@@ -120,10 +124,12 @@ public final class OrbitVMHengeStore: ObservableObject {
         }
 
         isInstalling = true
+        defer { isInstalling = false }
         installProgress = 0
         installMessage = "Checking available storage…"
         errorMessage = nil
         var createdMachine: OrbitVMHengeMachine?
+        var installationStarted = false
         do {
             try checkSpace(for: release)
             installMessage = "Retrieving Apple's verified Mac boot ROM…"
@@ -146,6 +152,7 @@ public final class OrbitVMHengeStore: ObservableObject {
                 ecid: machine.ecid, ipsw: ipswURL, workDirectory: machine.restoreWork,
                 ramMB: min(max(ramMB, 2048), 4096), cpus: cpus
             )
+            installationStarted = true
 
             var waitAfterExit = 0
             while true {
@@ -183,14 +190,16 @@ public final class OrbitVMHengeStore: ObservableObject {
             installProgress = 1
             installMessage = "\(release.name) is installed and ready to start."
         } catch {
-            if let createdMachine, OrbitVMNativeRuntime.shared.hengeState != 1 {
+            if installationStarted {
+                OrbitVMNativeRuntime.shared.stopHenge()
+            }
+            if let createdMachine {
                 try? FileManager.default.removeItem(at: createdMachine.directory)
             }
             errorMessage = error.localizedDescription
             installMessage = "Installation failed."
             throw error
         }
-        isInstalling = false
     }
 
     public func start(_ machine: OrbitVMHengeMachine) throws {
