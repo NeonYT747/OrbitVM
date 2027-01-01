@@ -17,15 +17,15 @@ concurrency:
 jobs:
   build-ipa:
     name: Build OrbitVM JIT IPA
-    # Use the macOS 26 Intel runner; the IPA itself remains an iOS arm64 build.
-    runs-on: macos-26-intel
+    # Use the standard macOS 26 hosted runner; the IPA itself remains an iOS arm64 build.
+    runs-on: macos-26
     steps:
       - name: Checkout
         uses: actions/checkout@v4
         with:
           submodules: recursive
 
-      # Record the Xcode version preselected on the macOS 26 Intel image.
+      # Record the Xcode version preselected on the macOS 26 image.
       - name: Record Xcode version
         id: xcode-version
         run: |
