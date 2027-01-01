@@ -108,9 +108,9 @@ struct VMWizardStartView: View {
                 #if os(macOS)
                 .buttonStyle(.link)
                 #endif
-                Link(destination: URL(string: "https://mac.getutm.app/gallery/")!) {
+                Link(destination: URL(string: "https://github.com/utmapp/vm-downloads/releases")!) {
                     Label {
-                        Text("Download prebuilt from UTM Gallery…")
+                        Text("Download prebuilt from UTM GitHub Gallery…")
                     } icon: {
                         Image(systemName: "arrow.down.doc")
                     }
