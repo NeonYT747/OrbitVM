@@ -113,8 +113,7 @@ struct VMNavigationListView: View {
                         .font(.system(size: 12, weight: .black, design: .rounded))
                         .tracking(2.6)
                         .foregroundStyle(Color.cyan)
-                    Text("Your virtual
-universe.")
+                    Text("Your virtual\nuniverse.")
                         .font(.system(size: 34, weight: .bold, design: .rounded))
                         .tracking(-1.2)
                         .foregroundStyle(.primary)
