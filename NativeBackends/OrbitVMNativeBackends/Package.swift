@@ -10,7 +10,6 @@ let artifactsRoot = nativeRoot.appendingPathComponent("BuildArtifacts")
 let crateHeaders = packageRoot.appendingPathComponent("Artifacts/Crate.xcframework/ios-arm64/CrateEngine.framework/Headers")
 let hengeLibs = artifactsRoot.appendingPathComponent("Henge")
 let huskLibs = huskRoot.appendingPathComponent("build/ios-arm64/sysroot/lib")
-let gpuFrameworks = artifactsRoot.appendingPathComponent("CrateGPU")
 
 let package = Package(
     name: "OrbitVMNativeBackends",
@@ -42,10 +41,9 @@ let package = Package(
                 .unsafeFlags([
                     "-L\(hengeLibs.path)",
                     "-L\(huskLibs.path)",
-                    "-F\(gpuFrameworks.path)",
                     "-lhengevm", "-lhengerestore", "-lslirp", "-lglib-2.0",
                     "-lintl", "-lpcre2-8", "-liconv", "-lresolv",
-                    "-lcompression", "-lbz2", "-lz",
+                    "-lcompression", "-lbz2", "-lz", "-ObjC",
                     "-framework", "Metal",
                     "-framework", "IOSurface",
                     "-framework", "AudioToolbox",
@@ -55,12 +53,7 @@ let package = Package(
                     "-framework", "CoreText",
                     "-framework", "ImageIO",
                     "-framework", "CoreVideo",
-                    "-framework", "UniformTypeIdentifiers",
-                    "-framework", "virglrenderer.1",
-                    "-framework", "epoxy",
-                    "-framework", "EGL",
-                    "-framework", "GLESv2",
-                    "-framework", "MoltenVK"
+                    "-framework", "UniformTypeIdentifiers"
                 ])
             ]
         ),
