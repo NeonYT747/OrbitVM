@@ -82,11 +82,11 @@ jobs:
           test -n "$(find "$(brew --prefix)" -name "LLVMSPIRVLib.pc" -print -quit)"
 
       - name: Save Homebrew download cache
-        if: steps.cache-homebrew.outputs.cache-hit != 'true'
+        if: steps.cache-sysroot.outputs.cache-matched-key == '' && steps.cache-homebrew.outputs.cache-hit != 'true'
         uses: actions/cache/save@v4
         with:
           path: ~/Library/Caches/Homebrew
-          key: orbitvm-homebrew-macos26-${{ runner.arch }}-v1
+          key: orbitvm-homebrew-xcode27-${{ runner.arch }}-v1
 
       - name: Build dependencies
         if: steps.cache-sysroot.outputs.cache-matched-key == ''
