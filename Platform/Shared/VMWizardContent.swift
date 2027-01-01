@@ -41,7 +41,13 @@ struct VMWizardContent<Content>: View where Content: View {
             content
             #endif
         }
-        #if os(iOS) || os(visionOS)
+        #if os(iOS)
+        .listStyle(.insetGrouped)
+        .scrollContentBackground(.hidden)
+        .background(Color(uiColor: .systemGroupedBackground))
+        .navigationTitle(Text(titleKey))
+        #elseif os(visionOS)
+        .listStyle(.insetGrouped)
         .navigationTitle(Text(titleKey))
         #endif
     }
