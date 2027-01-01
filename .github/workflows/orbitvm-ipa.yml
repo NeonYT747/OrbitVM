@@ -17,16 +17,15 @@ concurrency:
 jobs:
   build-ipa:
     name: Build OrbitVM JIT IPA
-    # macos-15 is the Intel hosted runner. Keep the target iOS architecture arm64;
-    # the host CPU architecture does not change the architecture of the IPA.
-    runs-on: macos-15
+    # Use the macOS 26 Intel runner; the IPA itself remains an iOS arm64 build.
+    runs-on: macos-26-intel
     steps:
       - name: Checkout
         uses: actions/checkout@v4
         with:
           submodules: recursive
 
-      # Use the Xcode version preselected on the macOS 15 Intel image.
+      # Record the Xcode version preselected on the macOS 26 Intel image.
       - name: Record Xcode version
         id: xcode-version
         run: |
