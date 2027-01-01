@@ -58,7 +58,7 @@ jobs:
           echo "$(brew --prefix)/opt/bison/bin" >> "$GITHUB_PATH"
           # Use the Apple Silicon macOS 26 runner; install only missing formulae and avoid upgrades.
           # ldid is included here so packaging does not need a second Homebrew call.
-          required=(bison pkg-config gettext glib-utils libgpg-error nasm make cmake llvm spirv-llvm-translator libxcb libxrandr ldid)
+          required=(bison pkg-config gettext glib-utils libgpg-error nasm make cmake llvm spirv-llvm-translator spirv-tools libxcb libxrandr ldid)
           missing=()
           for formula in "${required[@]}"; do
             if ! brew list --versions "$formula" >/dev/null 2>&1; then
