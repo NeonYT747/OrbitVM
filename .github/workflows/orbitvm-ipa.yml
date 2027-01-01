@@ -75,7 +75,11 @@ jobs:
           # meson formula, which pulls in Python 3.15 and can fail at brew link.
           echo "$(python -m site --user-base)/bin" >> "$GITHUB_PATH"
           python -m pip install --user --disable-pip-version-check meson==1.12.1 six pyparsing pyyaml setuptools distlib mako
-          rm -f "$(brew --prefix)/lib/pkgconfig/"*.pc
+          # Keep Homebrew .pc files intact: Mesa needs LLVMSPIRVLib.pc
+          # from spirv-llvm-translator during its host build.
+          echo "Homebrew pkg-config files available to Meson:"
+          find "$(brew --prefix)" -name "LLVMSPIRVLib.pc" -print
+          test -n "$(find "$(brew --prefix)" -name "LLVMSPIRVLib.pc" -print -quit)"
 
       - name: Save Homebrew download cache
         if: steps.cache-homebrew.outputs.cache-hit != 'true'
