@@ -38,6 +38,22 @@ struct VMWizardStartView: View {
         #endif
     }
 
+    private var pageBackground: Color {
+        #if os(macOS)
+        Color(nsColor: .windowBackgroundColor)
+        #else
+        Color(uiColor: .systemGroupedBackground)
+        #endif
+    }
+
+    private var cardBackground: Color {
+        #if os(macOS)
+        Color(nsColor: .controlBackgroundColor)
+        #else
+        Color(uiColor: .secondarySystemGroupedBackground)
+        #endif
+    }
+
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 24) {
@@ -109,7 +125,7 @@ running today?")
                             Image(systemName: "arrow.up.right").font(.caption.weight(.bold)).foregroundStyle(.secondary)
                         }
                         .padding(15)
-                        .background(Color(uiColor: .secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 18))
+                        .background(cardBackground, in: RoundedRectangle(cornerRadius: 18))
                     }
                     .buttonStyle(.plain)
                     .accessibilityIdentifier(UTMAccessibilityID.Wizard.open)
@@ -125,14 +141,14 @@ running today?")
                             Image(systemName: "arrow.up.right").font(.caption.weight(.bold)).foregroundStyle(.secondary)
                         }
                         .padding(15)
-                        .background(Color(uiColor: .secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 18))
+                        .background(cardBackground, in: RoundedRectangle(cornerRadius: 18))
                     }
                 }
                 .padding(.bottom, 28)
             }
             .padding(.horizontal, 20)
         }
-        .background(Color(uiColor: .systemGroupedBackground))
+        .background(pageBackground)
         .navigationTitle("New machine")
         #if os(iOS)
         .navigationBarTitleDisplayMode(.inline)
@@ -170,7 +186,7 @@ running today?")
             }
             .padding(16)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(Color(uiColor: .secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+            .background(cardBackground, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
             .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).stroke(tint.opacity(0.24), lineWidth: 1))
         }
         .buttonStyle(.plain)
