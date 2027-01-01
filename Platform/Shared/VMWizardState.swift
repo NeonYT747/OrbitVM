@@ -135,8 +135,7 @@ struct AlertMessage: Identifiable {
                 isExpertMode = false
                 // Linux guests use the virtio-gpu GL device by default.
                 // This enables virglrenderer and, where available, Venus/Vulkan.
-                // Linux uses virgl/Venus; modern Windows can use UTM's Neptune/DXMT path.
-                isGLEnabled = operatingSystem == .Linux || (operatingSystem == .Windows && isWindows10OrHigher)
+                isGLEnabled = operatingSystem == .Linux
             }
         }
     }
@@ -888,7 +887,6 @@ extension VMWizardState {
         systemBootUefi = isWindows10OrHigher
         systemBootTpm = isWindows10OrHigher
         isGuestToolsInstallRequested = isWindows10OrHigher
-        isGLEnabled = isWindows10OrHigher
     }
     
     /// A TPM needs UEFI boot.
