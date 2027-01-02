@@ -1,4 +1,4 @@
-name: OrbitVM UI IPA (macOS 15 Apple Silicon)
+name: OrbitVM UI IPA (self-hosted M1 Mac)
 
 on:
   push:
@@ -24,8 +24,8 @@ concurrency:
 
 jobs:
   build-ipa:
-    name: Build OrbitVM UI JIT IPA (macOS 15 / Apple Silicon)
-    runs-on: macos-15
+    name: Build OrbitVM UI JIT IPA (self-hosted M1 Mac)
+    runs-on: [self-hosted, macOS, ARM64, orbitvm]
     steps:
       - name: Checkout
         uses: actions/checkout@v4
