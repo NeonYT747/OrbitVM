@@ -1,4 +1,4 @@
-name: OrbitVM UI IPA (macOS 26 Apple Silicon)
+name: OrbitVM UI IPA (macos-latest)
 
 on:
   push:
@@ -24,8 +24,8 @@ concurrency:
 
 jobs:
   build-ipa:
-    name: Build OrbitVM UI JIT IPA (Apple Silicon)
-    runs-on: macos-26
+    name: Build OrbitVM UI JIT IPA (macos-latest / Apple Silicon)
+    runs-on: macos-latest
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -52,7 +52,7 @@ jobs:
         id: cache-homebrew
         with:
           path: ~/Library/Caches/Homebrew
-          key: orbitvm-ui-homebrew-macos26-arm64-v2
+          key: orbitvm-ui-homebrew-macos-latest-arm64-v2
 
       - name: Restore sysroot cache
         id: cache-sysroot
@@ -92,7 +92,7 @@ jobs:
         uses: actions/cache/save@v4
         with:
           path: ~/Library/Caches/Homebrew
-          key: orbitvm-ui-homebrew-macos26-intel-v2
+          key: orbitvm-ui-homebrew-macos-latest-arm64-v2
 
       - name: Build dependencies
         if: steps.cache-sysroot.outputs.cache-matched-key == ''
