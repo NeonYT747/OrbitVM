@@ -6,6 +6,10 @@ command -v realpath >/dev/null 2>&1 || realpath() {
 }
 BASEDIR="$(dirname "$(realpath $0)")"
 
+# Avoid machine-specific Xcode DerivedData preferences on self-hosted runners.
+XCODE_DERIVED_DATA_DIR="$(cd "$BASEDIR/.." && pwd -P)/XcodeDerivedData"
+mkdir -p "$XCODE_DERIVED_DATA_DIR"
+
 usage () {
     echo "Usage: $(basename $0)  [-t teamid] [-k SDK] [-s scheme] [-a architecture] [-o output]"
     echo ""
@@ -98,7 +102,7 @@ case "$XCODEBUILD_JOBS" in
         exit 1
         ;;
 esac
-xcodebuild archive -archivePath "$OUTPUT" -scheme "$SCHEME" -destination "generic/platform=$PLATFORM" -parallelizeTargets -jobs "$XCODEBUILD_JOBS" ARCHS="$ARCH" PRODUCT_BUNDLE_PREFIX="$PRODUCT_BUNDLE_PREFIX" -configuration Release -skipPackagePluginValidation CODE_SIGNING_ALLOWED=NO COMPILER_INDEX_STORE_ENABLE=NO -showBuildTimingSummary $TEAM_IDENTIFIER_PREFIX
+xcodebuild archive -archivePath "$OUTPUT" -derivedDataPath "$XCODE_DERIVED_DATA_DIR/OrbitVM" -scheme "$SCHEME" -destination "generic/platform=$PLATFORM" -parallelizeTargets -jobs "$XCODEBUILD_JOBS" ARCHS="$ARCH" PRODUCT_BUNDLE_PREFIX="$PRODUCT_BUNDLE_PREFIX" -configuration Release -skipPackagePluginValidation CODE_SIGNING_ALLOWED=NO COMPILER_INDEX_STORE_ENABLE=NO -showBuildTimingSummary $TEAM_IDENTIFIER_PREFIX
 BUILT_PATH=$(find $OUTPUT.xcarchive -name '*.app' -type d | head -1)
 # Only retain the target architecture to address < iOS 15 crash & save disk space
 if [ "$SDK" == "iphoneos" ]; then
