@@ -715,6 +715,7 @@ build_angle () {
     pwd="$(pwd)"
     cd "$BUILD_DIR/WebKit.git/Source/ThirdParty/ANGLE"
     env -i PATH=$PATH xcodebuild archive -archivePath "ANGLE" \
+                                         -derivedDataPath "$XCODE_DERIVED_DATA_DIR/ANGLE" \
                                          -scheme "ANGLE" \
                                          -sdk $SDK \
                                          -arch $ARCH \
@@ -748,7 +749,7 @@ build_hypervisor () {
     esac
 
     echo "${GREEN}Building Hypervisor...${NC}"
-    env -i PATH=$PATH xcodebuild archive -archivePath "Hypervisor" -scheme "$scheme" -sdk $SDK -configuration "$BUILD_CONFIGURATION" \
+    env -i PATH=$PATH xcodebuild archive -archivePath "Hypervisor" -derivedDataPath "$XCODE_DERIVED_DATA_DIR/Hypervisor" -scheme "$scheme" -sdk $SDK -configuration "$BUILD_CONFIGURATION" \
                                          IPHONEOS_DEPLOYMENT_TARGET="$IOS_SDKMINVER" \
                                          MACOSX_DEPLOYMENT_TARGET="$MAC_SDKMINVER" \
                                          XROS_DEPLOYMENT_TARGET="$VISIONOS_SDKMINVER"
@@ -1092,6 +1093,11 @@ BASEDIR="$(dirname "$(realpath $0)")"
 BUILD_DIR="build-$PLATFORM_FAMILY_NAME-$ARCH"
 SYSROOT_DIR="sysroot-$PLATFORM_FAMILY_NAME-$ARCH"
 PATCHES_DIR="$BASEDIR/../patches"
+
+# Keep Xcode build data inside the checkout instead of using the account's
+# machine-specific IDECustomDerivedDataLocation preference.
+XCODE_DERIVED_DATA_DIR="$(cd "$BASEDIR/.." && pwd -P)/XcodeDerivedData"
+mkdir -p "$XCODE_DERIVED_DATA_DIR"
 
 # Include URL list
 source "$PATCHES_DIR/sources"
