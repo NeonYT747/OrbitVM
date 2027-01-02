@@ -49,7 +49,13 @@ jobs:
 
       - name: Install Meson (always required)
         run: |
-          python -m pip install --disable-pip-version-check meson==1.12.1
+          if ! brew list --versions meson >/dev/null 2>&1; then
+            HOMEBREW_NO_AUTO_UPDATE=1 HOMEBREW_NO_INSTALL_CLEANUP=1 brew install --formula meson
+          fi
+          MESON_PREFIX="$(brew --prefix meson)"
+          echo "$MESON_PREFIX/bin" >> "$GITHUB_PATH"
+          export PATH="$MESON_PREFIX/bin:$PATH"
+          command -v meson
           meson --version
 
       - name: Restore Homebrew download cache
@@ -90,7 +96,7 @@ jobs:
           if (( ${#missing[@]} )); then
             HOMEBREW_NO_AUTO_UPDATE=1 HOMEBREW_NO_INSTALL_CLEANUP=1 brew install --formula "${missing[@]}"
           fi
-          python -m pip install --user --disable-pip-version-check six pyparsing pyyaml setuptools distlib mako
+          python -m pip install --disable-pip-version-check six pyparsing pyyaml setuptools distlib mako
 
       - name: Save Homebrew download cache
         if: steps.cache-sysroot.outputs.cache-matched-key == '' && steps.cache-homebrew.outputs.cache-hit != 'true'
