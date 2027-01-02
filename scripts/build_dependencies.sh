@@ -1193,6 +1193,38 @@ fi
 if [ -z "$REBUILD" ]; then
     download_all
 fi
+
+# QEMU's configure script generates Meson machine files for the iOS cross build.
+# iOS executables cannot run on the macOS build machine, and QEMU's native
+# generator tools must use the macOS compiler rather than the iOS target flags.
+python3 - "$QEMU_DIR/configure" <<'PY'
+from pathlib import Path
+import sys
+
+configure = Path(sys.argv[1])
+source = configure.read_text()
+
+properties_marker = '  echo "[properties]" >> $cross\n'
+properties_fix = properties_marker + '  echo "needs_exe_wrapper = true" >> $cross\n'
+if 'echo "needs_exe_wrapper = true" >> $cross' not in source:
+    if source.count(properties_marker) != 1:
+        raise SystemExit("Could not uniquely locate QEMU Meson [properties] generator")
+    source = source.replace(properties_marker, properties_fix, 1)
+
+native_marker = '    echo "c = [$(meson_quote $host_cc)]" >> $native\n'
+native_fix = native_marker + (
+    '    echo "[built-in options]" >> $native\n'
+    '    echo "c_args = []" >> $native\n'
+    '    echo "c_link_args = []" >> $native\n'
+)
+if 'echo "c_args = []" >> $native' not in source:
+    if source.count(native_marker) != 1:
+        raise SystemExit("Could not uniquely locate QEMU native compiler generator")
+    source = source.replace(native_marker, native_fix, 1)
+
+configure.write_text(source)
+PY
+
 echo "${GREEN}Deleting old sysroot!${NC}"
 rm -rf "$PREFIX/"*
 rm -f "$BUILD_DIR/BUILD_SUCCESS"
@@ -1202,7 +1234,10 @@ mkdir -p "$PREFIX/Frameworks"
 copy_private_headers
 build_pkg_config
 build_qemu_dependencies
-build $QEMU_DIR --cross-prefix="" $QEMU_PLATFORM_BUILD_FLAGS $QEMU_DEBUG_FLAGS
+CC_FOR_BUILD=/usr/bin/clang \
+CXX_FOR_BUILD=/usr/bin/clang++ \
+CFLAGS_FOR_BUILD= CPPFLAGS_FOR_BUILD= CXXFLAGS_FOR_BUILD= LDFLAGS_FOR_BUILD= \
+build $QEMU_DIR --cross-prefix="" --host-cc=/usr/bin/clang $QEMU_PLATFORM_BUILD_FLAGS $QEMU_DEBUG_FLAGS
 build_spice_client
 build_vulkan_drivers
 build_d3d_drivers
