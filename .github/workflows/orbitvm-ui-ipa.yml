@@ -130,7 +130,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: |
-            ~/Library/Developer/Xcode/DerivedData
+            ./XcodeDerivedData
             ~/Library/Caches/org.swift.swiftpm
           key: orbitvm-ui-xcode-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('UTM.xcodeproj/project.pbxproj', '**/Package.resolved', 'scripts/build_utm.sh') }}-${{ github.sha }}
           restore-keys: |
