@@ -42,10 +42,18 @@ jobs:
           xcodebuild -version
           df -h /
 
-      - name: Set up Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
+      - name: Set up Python 3.12 (self-hosted)
+        run: |
+          if ! brew list --versions python@3.12 >/dev/null 2>&1; then
+            HOMEBREW_NO_AUTO_UPDATE=1 HOMEBREW_NO_INSTALL_CLEANUP=1 brew install --formula python@3.12
+          fi
+          PYTHON_PREFIX="$(brew --prefix python@3.12)"
+          PYTHON_BIN="$PYTHON_PREFIX/bin/python3.12"
+          VENV_DIR="$RUNNER_TEMP/orbitvm-python"
+          "$PYTHON_BIN" -m venv "$VENV_DIR"
+          "$VENV_DIR/bin/python" --version
+          "$VENV_DIR/bin/python" -m pip --version
+          echo "$VENV_DIR/bin" >> "$GITHUB_PATH"
 
       - name: Install Meson (always required)
         run: |
